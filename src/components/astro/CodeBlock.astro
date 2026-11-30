@@ -1,0 +1,32 @@
+---
+import { highlight } from "../../lib/highlight";
+
+interface Props {
+  code: string;
+  lang: string;
+  title?: string;
+  class?: string;
+  /** Smaller type for narrow cards. */
+  compact?: boolean;
+}
+
+const { code, lang, title, class: className = "", compact = false } = Astro.props;
+const html = await highlight(code, lang);
+---
+
+<div class:list={["code-block panel overflow-hidden", compact && "code-compact", className]}>
+  {
+    title && (
+      <div class="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-2">
+        <div class="flex items-center gap-2" aria-hidden="true">
+          <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+          <span class="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+          <span class="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+        </div>
+        <span class="mono text-[11px] tracking-wider text-[var(--color-text-muted)]">{title}</span>
+        <span class="w-10" />
+      </div>
+    )
+  }
+  <div set:html={html} />
+</div>

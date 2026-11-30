@@ -1,0 +1,34 @@
+---
+import Base from "../layouts/Base.astro";
+import Nav from "../components/astro/Nav.astro";
+import Hero from "../components/astro/Hero.astro";
+import Quickstart from "../components/astro/Quickstart.astro";
+import ValueGrid from "../components/astro/ValueGrid.astro";
+import ShowcaseSection from "../components/astro/ShowcaseSection.astro";
+import Modes from "../components/astro/Modes.astro";
+import Governance from "../components/astro/Governance.astro";
+import Platforms from "../components/astro/Platforms.astro";
+import FinalCTA from "../components/astro/FinalCTA.astro";
+import Footer from "../components/astro/Footer.astro";
+import type { Locale } from "../i18n";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+---
+
+<Base locale={locale}>
+  <Nav locale={locale} />
+  <main>
+    <Hero locale={locale} />
+    <Quickstart locale={locale} />
+    <ValueGrid locale={locale} />
+    <ShowcaseSection locale={locale} />
+    <Modes locale={locale} />
+    <Governance locale={locale} />
+    <Platforms locale={locale} />
+    <FinalCTA locale={locale} />
+  </main>
+  <Footer locale={locale} />
+</Base>

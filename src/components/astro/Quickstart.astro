@@ -1,0 +1,37 @@
+---
+import CodeBlock from "./CodeBlock.astro";
+import { useDict, type Locale } from "../../i18n";
+import { quickstartSnippets } from "../../lib/snippets";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale);
+const snippets = quickstartSnippets(locale);
+---
+
+<section id="quickstart" class="container-x py-24">
+  <div class="mb-12 max-w-2xl">
+    <p class="eyebrow mb-3">{t.quickstart.eyebrow}</p>
+    <h2 class="display text-3xl text-[var(--color-text)] sm:text-4xl">{t.quickstart.title}</h2>
+    <p class="mt-4 text-[var(--color-text-muted)]">{t.quickstart.sub}</p>
+  </div>
+
+  <ol class="grid gap-6 lg:grid-cols-3">
+    {
+      t.quickstart.steps.map((step, i) => (
+        <li class="flex min-w-0 flex-col gap-4">
+          <div class="flex items-center gap-3">
+            <span class="mono flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-primary)]/50 bg-[var(--color-primary-soft)] text-xs text-[var(--color-primary)]">
+              {i + 1}
+            </span>
+            <h3 class="text-lg font-semibold text-[var(--color-text)]">{step.title}</h3>
+          </div>
+          <p class="min-h-[3.5rem] text-sm leading-relaxed text-[var(--color-text-muted)]">{step.body}</p>
+          <CodeBlock code={snippets[i] ?? ""} lang="sh" class="flex-1" compact />
+        </li>
+      ))
+    }
+  </ol>
+</section>

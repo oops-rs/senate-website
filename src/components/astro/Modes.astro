@@ -1,0 +1,41 @@
+---
+import CodeBlock from "./CodeBlock.astro";
+import { useDict, type Locale } from "../../i18n";
+import { modeSnippets } from "../../lib/snippets";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale);
+const snippets = modeSnippets(locale);
+const marks = ["I", "II", "III"];
+---
+
+<section id="modes" class="border-y border-[var(--color-border)] bg-[var(--color-surface)]/40 py-24">
+  <div class="container-x">
+    <div class="mb-12 max-w-2xl">
+      <p class="eyebrow mb-3">{t.modes.eyebrow}</p>
+      <h2 class="display text-3xl text-[var(--color-text)] sm:text-4xl">{t.modes.title}</h2>
+      <p class="mt-4 text-[var(--color-text-muted)]">{t.modes.sub}</p>
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-3">
+      {
+        t.modes.cards.map((card, i) => (
+          <article class="panel flex min-w-0 flex-col gap-4 p-6">
+            <div class="flex items-center justify-between">
+              <div class="flex items-baseline gap-3">
+                <span class="mono text-sm text-[var(--color-primary)]">{marks[i]}</span>
+                <h3 class="display text-2xl text-[var(--color-text)]">{card.name}</h3>
+              </div>
+              <span class="chip">{card.tag}</span>
+            </div>
+            <p class="text-sm leading-relaxed text-[var(--color-text-muted)]">{card.body}</p>
+            <CodeBlock code={snippets[i] ?? ""} lang="sh" class="mt-auto" compact />
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,37 @@
+---
+import InstallTabs from "../react/InstallTabs";
+import { useDict, type Locale } from "../../i18n";
+import { GITHUB_URL, INSTALL_COMMANDS, INSTALL_ORDER, RELEASES_URL } from "../../lib/snippets";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale);
+const options = INSTALL_ORDER.map((id) => ({
+  id,
+  label: t.install.tabs[id].label,
+  hint: t.install.tabs[id].hint,
+  command: INSTALL_COMMANDS[id],
+}));
+---
+
+<section class="relative overflow-hidden border-t border-[var(--color-border)] py-24">
+  <div
+    class="pointer-events-none absolute inset-0"
+    style="background: radial-gradient(ellipse 60% 70% at 50% 100%, rgba(217,169,91,0.10), transparent 70%);"
+    aria-hidden="true"
+  >
+  </div>
+  <div class="container-x relative flex flex-col items-center text-center">
+    <h2 class="display max-w-2xl text-3xl text-[var(--color-text)] sm:text-5xl">{t.cta.title}</h2>
+    <p class="mt-4 max-w-xl text-[var(--color-text-muted)]">{t.cta.sub}</p>
+    <div class="mt-10 w-full">
+      <InstallTabs client:visible options={options} labels={t.install} size="md" />
+    </div>
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <a href={GITHUB_URL} target="_blank" rel="noreferrer" class="btn btn-ghost">★ {t.cta.star}</a>
+      <a href={RELEASES_URL} target="_blank" rel="noreferrer" class="btn btn-ghost">{t.cta.releases}</a>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,28 @@
+---
+import { useDict, type Locale } from "../../i18n";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale);
+---
+
+<section id="platforms" class="border-t border-[var(--color-border)] py-16">
+  <div class="container-x">
+    <div class="mb-8 flex flex-col items-center text-center">
+      <p class="eyebrow mb-3">{t.platforms.eyebrow}</p>
+      <h2 class="display text-2xl text-[var(--color-text)] sm:text-3xl">{t.platforms.title}</h2>
+    </div>
+    <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {
+        t.platforms.items.map((p) => (
+          <li class="panel flex flex-col items-center gap-1 px-4 py-5 text-center">
+            <span class="text-sm font-semibold text-[var(--color-text)]">{p.name}</span>
+            <span class="mono text-[11px] text-[var(--color-text-muted)]">{p.detail}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

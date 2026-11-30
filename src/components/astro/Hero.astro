@@ -1,0 +1,64 @@
+---
+import InstallTabs from "../react/InstallTabs";
+import Emblem from "./Emblem.astro";
+import { useDict, type Locale } from "../../i18n";
+import { GITHUB_URL, INSTALL_COMMANDS, INSTALL_ORDER, MAC_APP_URL } from "../../lib/snippets";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale);
+const options = INSTALL_ORDER.map((id) => ({
+  id,
+  label: t.install.tabs[id].label,
+  hint: t.install.tabs[id].hint,
+  command: INSTALL_COMMANDS[id],
+}));
+const runtimes = ["Claude Code", "Codex", "Antigravity", "ACP"];
+---
+
+<section id="install" class="relative overflow-hidden">
+  <div class="graph-paper pointer-events-none absolute inset-0" aria-hidden="true"></div>
+  <div class="container-x relative flex flex-col items-center pb-20 pt-20 text-center sm:pt-28">
+    <div
+      class="mb-8 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-glow)]"
+    >
+      <Emblem size={38} />
+    </div>
+
+    <span class="chip mb-6">
+      <span class="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]" aria-hidden="true"></span>
+      {t.hero.chip}
+    </span>
+
+    <h1 class="display max-w-4xl text-4xl leading-[1.08] text-[var(--color-text)] sm:text-6xl">
+      {t.hero.titleA}
+      <span class="display-italic block text-[var(--color-primary)]">{t.hero.titleEm}</span>
+    </h1>
+
+    <p class="mt-6 max-w-2xl text-base leading-relaxed text-[var(--color-text-muted)] sm:text-lg">
+      {t.hero.sub}
+    </p>
+
+    <div class="mt-10 w-full">
+      <InstallTabs client:load options={options} labels={t.install} size="lg" />
+    </div>
+
+    <p class="mt-4 text-xs text-[var(--color-text-faint)]">{t.hero.note}</p>
+
+    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <a href={GITHUB_URL + "#readme"} target="_blank" rel="noreferrer" class="btn btn-primary">
+        {t.hero.ctaDocs}
+        <span aria-hidden="true">→</span>
+      </a>
+      <a href={MAC_APP_URL} target="_blank" rel="noreferrer" class="btn btn-ghost">{t.hero.ctaApp}</a>
+    </div>
+
+    <div class="mt-14 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-[var(--color-text-faint)]">
+      <span class="eyebrow !text-[var(--color-text-faint)]">{t.hero.worksWith}</span>
+      {runtimes.map((r) => <span class="mono text-[var(--color-text-muted)]">{r}</span>)}
+    </div>
+  </div>
+  <div class="colonnade" aria-hidden="true"></div>
+</section>

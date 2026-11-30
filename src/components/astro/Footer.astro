@@ -1,0 +1,83 @@
+---
+import Emblem from "./Emblem.astro";
+import { useDict, type Locale } from "../../i18n";
+import {
+  ARCHITECTURE_URL,
+  BREW_TAP_URL,
+  CRATES_URL,
+  GITHUB_URL,
+  MAC_APP_URL,
+  RELEASES_URL,
+} from "../../lib/snippets";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale);
+const l = t.footer.links;
+const columns = [
+  {
+    title: t.footer.product,
+    links: [
+      { href: "/install.sh", label: l.installSh, mono: true },
+      { href: "/install.ps1", label: l.installPs1, mono: true },
+      { href: BREW_TAP_URL, label: l.brew },
+      { href: MAC_APP_URL, label: l.macApp },
+    ],
+  },
+  {
+    title: t.footer.resources,
+    links: [
+      { href: GITHUB_URL, label: l.github },
+      { href: RELEASES_URL, label: l.releases },
+      { href: CRATES_URL, label: l.crates },
+      { href: ARCHITECTURE_URL, label: l.architecture },
+    ],
+  },
+];
+const year = new Date().getFullYear();
+---
+
+<footer class="border-t border-[var(--color-border)] py-14">
+  <div class="container-x grid gap-10 md:grid-cols-[1.4fr_1fr_1fr]">
+    <div>
+      <div class="flex items-center gap-2.5">
+        <Emblem size={22} />
+        <span class="display text-lg text-[var(--color-text)]">Senate</span>
+      </div>
+      <p class="mt-3 max-w-sm text-sm text-[var(--color-text-muted)]">{t.footer.tagline}</p>
+      <p class="mt-6 text-xs text-[var(--color-text-faint)]">
+        © {year} oops-rs · {t.footer.license}
+        {t.footer.family}
+      </p>
+    </div>
+    {
+      columns.map((col) => (
+        <nav aria-label={col.title}>
+          <h2 class="eyebrow mb-4 !text-[var(--color-text-faint)]">{col.title}</h2>
+          <ul class="grid gap-2.5 text-sm">
+            {col.links.map((link) => {
+              const external = link.href.startsWith("http");
+              return (
+                <li>
+                  <a
+                    href={link.href}
+                    target={external ? "_blank" : undefined}
+                    rel={external ? "noreferrer" : undefined}
+                    class:list={[
+                      "text-[var(--color-text-muted)] transition hover:text-[var(--color-text)]",
+                      "mono" in link && link.mono && "mono text-[13px]",
+                    ]}
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      ))
+    }
+  </div>
+</footer>
