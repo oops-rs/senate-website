@@ -10,7 +10,7 @@ Served at **https://senate.elata.ai**: English at `/`, Simplified Chinese at `/z
 - **[React 19](https://react.dev)**: islands only (`InstallTabs`, `Showcase`)
 - **[Tailwind CSS v4](https://tailwindcss.com)**: via `@tailwindcss/vite`
 - **[Shiki](https://shiki.style)**: build-time highlighting for shell, TOML and JSON
-- **[Cloudflare Pages](https://pages.cloudflare.com)**: static hosting, plus **Pages Functions** for `/releases/*`
+- **[Cloudflare Workers](https://workers.cloudflare.com)** (with Static Assets via `wrangler.jsonc` + `edge/worker.ts`, and compatible Pages Functions in `functions/`): static hosting plus the `/releases/*` release proxy
 
 Fonts are self-hosted (Inter and JetBrains Mono via `@fontsource/*`). Nothing is loaded from a font CDN.
 
@@ -20,7 +20,8 @@ Fonts are self-hosted (Inter and JetBrains Mono via `@fontsource/*`). Nothing is
 npm install
 npm run dev            # http://localhost:4321 (static pages only)
 npm run build          # → dist/
-npm run preview        # build + `wrangler pages dev dist` (pages + Functions) on :8788
+npm run preview        # build + `wrangler dev` (static assets + Worker `/releases/*`)
+npm run deploy         # build + `wrangler deploy`
 npm run check          # astro check (site) + tsc -p functions (edge code)
 npm run check:scripts  # sh -n + dry run of public/install.sh
 ```
@@ -119,22 +120,20 @@ The proxy is not an open proxy:
 
 `/releases/latest` asks the GitHub REST API first and falls back to the `github.com/<repo>/releases/latest` redirect, which has no API rate limit. To raise the API limit, set an optional **`GITHUB_TOKEN`** (a fine-grained token with public read-only access is enough) as an encrypted environment variable on the Pages project. Downloads don't use the token.
 
-## Deployment (Cloudflare Pages)
+## Deployment (Cloudflare Workers)
 
-Static output plus the `functions/` directory, with **no SSR adapter**. An Astro adapter would emit `dist/_worker.js`, and Pages then ignores `functions/`.
+Configured via `wrangler.jsonc` (matching `numi-website`): Astro builds pure static assets into `dist/`, and `edge/worker.ts` runs only for `/releases/*` and `/zh-cn`/`/cn` redirects (`run_worker_first`), while all static pages and scripts are served directly from Cloudflare's edge asset cache (`env.ASSETS`).
 
 | Field | Value |
 |---|---|
-| Framework preset | Astro |
 | Build command | `npm run build` |
-| Build output directory | `dist` |
-| Root directory | `/` (Pages picks up `functions/` from here) |
-| Environment variables | `NODE_VERSION=20`; optional `GITHUB_TOKEN` (encrypted) |
+| Deploy command | `npx wrangler deploy` (or `npm run deploy`) |
+| Worker entry | `edge/worker.ts` (`wrangler.jsonc`) |
+| Static assets | `dist` (`ASSETS` binding) |
+| Environment variables | `NODE_VERSION=20`; optional `GITHUB_TOKEN` (secret) |
 | Custom domain | `senate.elata.ai` |
 
-Every push to `main` builds and publishes. `public/_headers` sets the security headers (HSTS, `nosniff`, `X-Frame-Options: DENY`, referrer and permissions policies) and cache rules; `install.sh` / `install.ps1` are served as `text/plain` with a 5-minute cache. `public/_routes.json` limits Function invocations to `/releases/*`, so static pages never run a Function.
-
-Manual deploy: `npx wrangler pages deploy dist --project-name senate-website`.
+`functions/releases/*` is also kept in sync if ever deployed on Cloudflare Pages (`npx wrangler pages deploy dist --project-name senate-website`).
 
 ## Design tokens
 

@@ -9,10 +9,12 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "npm run build && wrangler pages dev dist",
+    "preview": "npm run build && wrangler dev",
+    "preview:pages": "npm run build && wrangler pages dev dist",
+    "deploy": "npm run build && wrangler deploy",
     "astro": "astro",
     "check": "astro check && tsc -p functions --noEmit",
-    "check:scripts": "sh -n public/install.sh && sh public/install.sh --version v0.15.0 --dry-run"
+    "check:scripts": "sh -n public/install.sh && sh public/install.sh --version v0.16.1 --dry-run"
   },
   "dependencies": {
     "@astrojs/react": "^4.2.0",

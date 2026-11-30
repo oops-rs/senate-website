@@ -7,7 +7,7 @@ export const CRATES_URL = "https://crates.io/crates/senated";
 export const BREW_TAP_URL = "https://github.com/oops-rs/homebrew-tap";
 export const MAC_APP_URL = `${GITHUB_URL}/tree/main/apps/macos`;
 export const ARCHITECTURE_URL = `${GITHUB_URL}/blob/main/docs/architecture.md`;
-export const VERSION = "v0.15";
+export const VERSION = "v0.16";
 
 export const INSTALL_COMMANDS = {
   curl: `curl -fsSL ${SITE_URL}/install.sh | sh`,

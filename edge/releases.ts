@@ -32,7 +32,7 @@ export function isValidTag(tag: string): boolean {
   return TAG_RE.test(tag);
 }
 
-export type AssetKind = "tar.gz" | "zip" | "sums";
+export type AssetKind = "tar.gz" | "zip" | "dmg" | "sums";
 
 /**
  * Returns the asset kind when `asset` is one of the files published for
@@ -41,6 +41,7 @@ export type AssetKind = "tar.gz" | "zip" | "sums";
 export function classifyAsset(tag: string, asset: string): AssetKind | null {
   if (!isValidTag(tag)) return null;
   if (asset === CHECKSUMS_ASSET) return "sums";
+  if (asset === `Senate-${tag.slice(1)}.dmg`) return "dmg";
   for (const target of TARGETS) {
     const stem = `senate-${tag}-${target}`;
     if (target.endsWith("windows-msvc")) {
@@ -55,6 +56,7 @@ export function classifyAsset(tag: string, asset: string): AssetKind | null {
 export const CONTENT_TYPES: Record<AssetKind, string> = {
   "tar.gz": "application/gzip",
   zip: "application/zip",
+  dmg: "application/x-apple-diskimage",
   sums: "text/plain; charset=utf-8",
 };
 
@@ -133,4 +135,70 @@ export async function fetchAsset(tag: string, asset: string, method: "GET" | "HE
     // A tag's assets never change once published: let the edge keep them.
     cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 86400, "404": 60, "500-599": 0 } },
   });
+}
+
+const LATEST_CACHE_CONTROL = "public, max-age=60, s-maxage=300";
+const PASS_THROUGH_HEADERS = ["Content-Length", "ETag", "Last-Modified"] as const;
+
+export async function handleLatest(request: Request, env: Env): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed();
+
+  const tag = await resolveLatestTag(env);
+  if (!tag) {
+    return textResponse(
+      "could not resolve the latest Senate release; pass --version vX.Y.Z explicitly\n",
+      502,
+    );
+  }
+
+  const url = new URL(request.url);
+  if (url.searchParams.get("format") === "json") {
+    return new Response(request.method === "HEAD" ? null : JSON.stringify({ tag }) + "\n", {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": LATEST_CACHE_CONTROL,
+        "X-Content-Type-Options": "nosniff",
+        "Access-Control-Allow-Origin": "*",
+      },
+    });
+  }
+  const res = textResponse(`${tag}\n`, 200, LATEST_CACHE_CONTROL);
+  return request.method === "HEAD" ? new Response(null, res) : res;
+}
+
+export async function handleDownload(request: Request, tag: string, asset: string): Promise<Response> {
+  if (request.method !== "GET" && request.method !== "HEAD") return methodNotAllowed();
+
+  const kind = classifyAsset(tag, asset);
+  if (!kind) {
+    return textResponse("not found: unknown Senate release asset\n", 404, "public, max-age=300");
+  }
+
+  let upstream: Response;
+  try {
+    upstream = await fetchAsset(tag, asset, request.method === "HEAD" ? "HEAD" : "GET");
+  } catch {
+    return textResponse("upstream release download failed; try again shortly\n", 502);
+  }
+
+  if (upstream.status === 404) {
+    return textResponse(`not found: ${asset} is not published for ${tag}\n`, 404, "public, max-age=60");
+  }
+  if (!upstream.ok) {
+    return textResponse(`upstream release download failed (HTTP ${upstream.status})\n`, 502);
+  }
+
+  const headers = new Headers({
+    "Content-Type": CONTENT_TYPES[kind],
+    "Cache-Control": "public, max-age=3600, s-maxage=86400",
+    "X-Content-Type-Options": "nosniff",
+    "Access-Control-Allow-Origin": "*",
+  });
+  if (kind !== "sums") headers.set("Content-Disposition", `attachment; filename="${asset}"`);
+  for (const name of PASS_THROUGH_HEADERS) {
+    const value = upstream.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+
+  return new Response(request.method === "HEAD" ? null : upstream.body, { status: 200, headers });
 }

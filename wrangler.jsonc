@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "senate-website",
+  "compatibility_date": "2026-04-11",
+  "observability": {
+    "enabled": true
+  },
+  "main": "edge/worker.ts",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "dist",
+    "run_worker_first": ["/releases/*", "/zh-cn", "/zh-cn/*", "/cn", "/cn/*"]
+  }
+}
