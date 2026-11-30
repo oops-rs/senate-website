@@ -117,7 +117,7 @@ detect_target() {
             fi
             case "$arch" in
                 arm64|aarch64) echo "aarch64-apple-darwin" ;;
-                x86_64|amd64)  echo "x86_64-apple-darwin" ;;
+                x86_64|amd64)  die "Intel macOS (x86_64) prebuilt binaries are not published; install via Cargo: cargo install senate senated" ;;
                 *) die "unsupported macOS architecture: $arch" ;;
             esac
             ;;

@@ -115,7 +115,7 @@ The proxy is not an open proxy:
 
 - It talks to exactly one repository (`oops-rs/senate`).
 - `:tag` must look like `vX.Y.Z` (optionally `-prerelease`).
-- `:asset` must be `SHA256SUMS.txt`, or `senate-<same tag>-<target>.tar.gz` for `aarch64-apple-darwin`, `x86_64-apple-darwin`, `x86_64-unknown-linux-gnu` or `aarch64-unknown-linux-gnu`, or `senate-<same tag>-x86_64-pc-windows-msvc.zip`.
+- `:asset` must be `SHA256SUMS.txt`, `Senate-<version>.dmg`, `senate-<same tag>-<target>.tar.gz` for `aarch64-apple-darwin`, `x86_64-unknown-linux-gnu` or `aarch64-unknown-linux-gnu`, or `senate-<same tag>-x86_64-pc-windows-msvc.zip`.
 - Anything else gets `404`. Methods other than `GET`/`HEAD` get `405`. Upstream failures get `502` with a plain-text reason. Upstream `404` is passed on as `404`.
 
 `/releases/latest` asks the GitHub REST API first and falls back to the `github.com/<repo>/releases/latest` redirect, which has no API rate limit. To raise the API limit, set an optional **`GITHUB_TOKEN`** (a fine-grained token with public read-only access is enough) as an encrypted environment variable on the Pages project. Downloads don't use the token.
