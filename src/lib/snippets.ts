@@ -7,7 +7,7 @@ export const CRATES_URL = "https://crates.io/crates/senated";
 export const BREW_TAP_URL = "https://github.com/oops-rs/homebrew-tap";
 export const MAC_APP_URL = `${GITHUB_URL}/tree/main/apps/macos`;
 export const ARCHITECTURE_URL = `${GITHUB_URL}/blob/main/docs/architecture.md`;
-export const VERSION = "v0.16";
+export const VERSION = "v0.17";
 
 export const INSTALL_COMMANDS = {
   curl: `curl -fsSL ${SITE_URL}/install.sh | sh`,
@@ -137,4 +137,85 @@ senated --config senated.toml
 curl -H "Authorization: Bearer $TOKEN" \\
   http://127.0.0.1:7878/v1/me`,
   ];
+}
+
+/** One runnable snippet per concept in the explorer, and where its docs live. */
+export function conceptSnippets(l: Locale): Record<
+  "senate" | "committee" | "senator" | "chair" | "speaker" | "brief" | "security" | "install",
+  { code: string; lang: string; href: string }
+> {
+  return {
+    senate: {
+      lang: "sh",
+      href: "/docs/concepts/#senate",
+      code: `# ${c(l, "Your machine hosts its own Senate; you are its Speaker", "本机托管自己的 Senate，你就是议长")}
+senate setup init --local --person alice
+senate status            # ${c(l, "the active Senate, committees and sessions", "当前 Senate、委员会和会话")}
+
+# ${c(l, "~/.senate/senate.toml: register under a team Senate", "~/.senate/senate.toml：注册到团队 Senate 之下")}
+# [local]
+# speaker = "/acme::senator::alice"`,
+    },
+    committee: {
+      lang: "sh",
+      href: "/docs/concepts/#committee",
+      code: `cd ~/src/refund-service
+senate join refund-v2      # ${c(l, "bind this worktree (writes .senate/committee)", "绑定此工作树（写入 .senate/committee）")}
+senate committees          # ${c(l, "chairs, members, pending threads", "主席、成员、待处理线程")}
+senate thread 412          # ${c(l, "one thread, in full", "查看完整线程")}
+senate committees archive api-test`,
+    },
+    senator: {
+      lang: "sh",
+      href: "/docs/concepts/#senator",
+      code: `senate spawn claude --alias reviewer --duty "Reviews refund PRs"
+senate spawn acp --agent opencode --alias docs
+senate senator list
+senate ask reviewer "Where is the retry limit set?"`,
+    },
+    chair: {
+      lang: "sh",
+      href: "/docs/roles/#chair",
+      code: `senate spawn codex --chair --alias lead --attach   # ${c(l, "appoint the chair", "任命主席")}
+senate senator chair main --committee refund-v2    # ${c(l, "or promote a sitting senator", "或让已就座议员担任")}
+senate attach refund-v2::chair
+senate terminal screen --of reviewer               # ${c(l, "a chair may read its members' screens", "主席可查看成员的屏幕")}`,
+    },
+    speaker: {
+      lang: "sh",
+      href: "/docs/roles/#speaker",
+      code: `senate desk                     # ${c(l, "what waits for the Speaker", "等待议长处理的事项")}
+senate desk forward refund#412
+senate secretary ask 'Open a committee for the refund bug in ~/dev/shop, chair main'
+senate inbox --follow`,
+    },
+    brief: {
+      lang: "sh",
+      href: "/docs/memory/",
+      code: `# ${c(l, "Agents keep three notes current (untracked, per branch)", "智能体维护三份笔记（不纳入 git，按分支保存）")}
+.senate/PROGRESS.md  .senate/DECISIONS.md  .senate/OPEN.md
+
+# ${c(l, "MCP: checkpoint, then propose; a person confirms", "MCP：先写检查点，再提议；由人确认")}
+checkpoint { progress, decisions, open }
+propose_decision "Cap refund retries at 3"
+# ${c(l, "every agent reads senate://refund-v2/brief", "每个智能体读取 senate://refund-v2/brief")}`,
+    },
+    security: {
+      lang: "sh",
+      href: "/docs/security/",
+      code: `senate desk authorize refund#412       # ${c(l, "Touch ID, this one item, 60 s", "Touch ID，仅此一项，60 秒")}
+
+# ${c(l, "From inside an agent's process tree:", "在智能体的进程树内：")}
+senate session approve --once
+# error: refused inside a coding session's process tree`,
+    },
+    install: {
+      lang: "sh",
+      href: "/docs/install/",
+      code: `curl -fsSL ${SITE_URL}/install.sh | sh     # ${c(l, "or: brew install oops-rs/tap/senate", "或：brew install oops-rs/tap/senate")}
+senate setup install --yes                  # ${c(l, "MCP + hooks for every runtime", "为每个运行时注册 MCP 与钩子")}
+senate setup service install --yes
+senate setup doctor`,
+    },
+  };
 }

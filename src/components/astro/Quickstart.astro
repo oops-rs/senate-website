@@ -12,7 +12,7 @@ const snippets = quickstartSnippets(locale);
 ---
 
 <section id="quickstart" class="container-x py-24">
-  <div class="mb-12 max-w-2xl">
+  <div class="mb-12 max-w-2xl" data-reveal>
     <p class="eyebrow mb-3">{t.quickstart.eyebrow}</p>
     <h2 class="display text-3xl text-[var(--color-text)] sm:text-4xl">{t.quickstart.title}</h2>
     <p class="mt-4 text-[var(--color-text-muted)]">{t.quickstart.sub}</p>
@@ -21,7 +21,7 @@ const snippets = quickstartSnippets(locale);
   <ol class="grid gap-6 lg:grid-cols-3">
     {
       t.quickstart.steps.map((step, i) => (
-        <li class="flex min-w-0 flex-col gap-4">
+        <li class="flex min-w-0 flex-col gap-4" data-reveal style={`--reveal-delay:${i * 90}ms`}>
           <div class="flex items-center gap-3">
             <span class="mono flex h-7 w-7 items-center justify-center rounded-full border border-[var(--color-primary)]/50 bg-[var(--color-primary-soft)] text-xs text-[var(--color-primary)]">
               {i + 1}

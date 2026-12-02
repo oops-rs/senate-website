@@ -1,18 +1,21 @@
 ---
-import Emblem from "./Emblem.astro";
+import AppIcon from "./AppIcon.astro";
 import { LOCALE_PATH, useDict, type Locale } from "../../i18n";
 import { GITHUB_URL, VERSION } from "../../lib/snippets";
 
 interface Props {
   locale: Locale;
+  /** On docs pages: link sections back to the landing page and mark Docs current. */
+  docs?: boolean;
 }
-const { locale } = Astro.props;
+const { locale, docs = false } = Astro.props;
 const t = useDict(locale);
+const home = LOCALE_PATH[locale];
 const links = [
-  { href: "#features", label: t.nav.features, cls: "md:block" },
-  { href: "#showcase", label: t.nav.showcase, cls: "md:block" },
-  { href: "#modes", label: t.nav.modes, cls: "lg:block" },
-  { href: "#governance", label: t.nav.governance, cls: "lg:block" },
+  { href: `${docs ? home : ""}#concepts`, label: t.nav.concepts, cls: "md:block" },
+  { href: `${docs ? home : ""}#demo`, label: t.nav.demo, cls: "lg:block" },
+  { href: `${docs ? home : ""}#features`, label: t.nav.features, cls: "xl:block" },
+  { href: `${docs ? home : ""}#governance`, label: t.nav.governance, cls: "xl:block" },
 ];
 const langs = [
   { locale: "en" as const, label: "EN", hreflang: "en", name: "English" },
@@ -20,19 +23,15 @@ const langs = [
 ];
 ---
 
-<header class="sticky top-0 z-50 border-b border-[var(--color-border)]/60 backdrop-blur-md">
-  <div
-    class="container-x flex h-14 items-center justify-between gap-3"
-    style="background: color-mix(in srgb, var(--color-ink) 72%, transparent);"
-  >
+<header
+  class="site-header sticky top-0 z-50 border-b border-[var(--color-border)]/60 backdrop-blur-xl"
+  style="background: color-mix(in srgb, var(--color-ink) 70%, transparent);"
+>
+  <div class:list={["flex h-14 items-center justify-between gap-3", docs ? "px-4 md:px-6" : "container-x"]}>
     <a href={LOCALE_PATH[locale]} class="flex items-center gap-2.5" aria-label={t.nav.home}>
-      <span
-        class="flex h-7 w-7 items-center justify-center rounded-md border border-[var(--color-border)] bg-[var(--color-surface-raised)]"
-      >
-        <Emblem size={18} />
-      </span>
+      <AppIcon size={28} eager class="rounded-[7px] shadow-[0_4px_14px_-4px_rgba(255,193,88,0.45)]" />
       <span class="display text-xl text-[var(--color-text)]">Senate</span>
-      <span class="chip hidden sm:inline-flex">{VERSION}</span>
+      {docs ? <span class="chip hidden sm:inline-flex">{t.nav.docs}</span> : <span class="chip hidden sm:inline-flex">{VERSION}</span>}
     </a>
 
     <nav class="flex items-center gap-1 text-sm text-[var(--color-text-muted)]">
@@ -43,6 +42,16 @@ const langs = [
           </a>
         ))
       }
+      <a
+        href="/docs/"
+        aria-current={docs ? "page" : undefined}
+        class:list={[
+          "rounded-md px-3 py-1.5 transition hover:text-[var(--color-text)]",
+          docs && "text-[var(--color-primary)]",
+        ]}
+      >
+        {t.nav.docs}
+      </a>
 
       <div
         role="group"

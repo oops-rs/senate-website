@@ -5,21 +5,32 @@ import { SITE_URL } from "../lib/snippets";
 
 interface Props {
   locale: Locale;
+  /** Page title; defaults to the locale's landing title. */
+  title?: string;
+  description?: string;
+  /** Path of this page; defaults to the locale's root. */
+  path?: string;
+  /** Emit hreflang alternates between the localized landing pages. */
+  localized?: boolean;
 }
 
-const { locale } = Astro.props;
+const { locale, title: titleProp, description: descProp, path, localized = true } = Astro.props;
 const t = useDict(locale);
+const title = titleProp ?? t.meta.title;
+const description = descProp ?? t.meta.description;
 const site = Astro.site ?? new URL(SITE_URL);
-const canonical = new URL(LOCALE_PATH[locale], site).toString();
+const canonical = new URL(path ?? LOCALE_PATH[locale], site).toString();
 const ogImage = new URL("/og.png", site).toString();
-const alternates = LOCALES.map((l) => ({ hreflang: LANG_TAG[l], href: new URL(LOCALE_PATH[l], site).toString() }));
+const alternates = localized
+  ? LOCALES.map((l) => ({ hreflang: LANG_TAG[l], href: new URL(LOCALE_PATH[l], site).toString() }))
+  : [];
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: "Senate",
   applicationCategory: "DeveloperApplication",
   operatingSystem: "macOS, Linux, Windows",
-  description: t.meta.description,
+  description,
   url: canonical,
   inLanguage: LANG_TAG[locale],
   license: "https://opensource.org/licenses/MIT",
@@ -35,7 +46,7 @@ const jsonLd = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="generator" content={Astro.generator} />
     {
-      locale === "en" && (
+      locale === "en" && localized && (
         <script is:inline>
           // Honour a language the visitor chose explicitly with the switcher.
           try {
@@ -44,33 +55,39 @@ const jsonLd = {
         </script>
       )
     }
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/senate-icon-192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
-    <title>{t.meta.title}</title>
-    <meta name="description" content={t.meta.description} />
+    <title>{title}</title>
+    <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
     {alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
-    <link rel="alternate" hreflang="x-default" href={new URL("/", site).toString()} />
+    {localized && <link rel="alternate" hreflang="x-default" href={new URL("/", site).toString()} />}
 
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={t.meta.title} />
-    <meta property="og:description" content={t.meta.description} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:site_name" content="Senate" />
     <meta property="og:locale" content={t.meta.ogLocale} />
     {
+      localized &&
       LOCALES.filter((l) => l !== locale).map((l) => (
         <meta property="og:locale:alternate" content={useDict(l).meta.ogLocale} />
       ))
     }
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={t.meta.title} />
-    <meta name="twitter:description" content={t.meta.description} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
 
-    <meta name="theme-color" content="#0a0b10" />
+    <meta name="theme-color" content="#060913" />
     <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   </head>
   <body>
@@ -84,6 +101,9 @@ const jsonLd = {
           } catch (_) {}
         });
       });
+    </script>
+    <script>
+      import "../scripts/motion.ts";
     </script>
   </body>
 </html>

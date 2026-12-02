@@ -1,5 +1,4 @@
 ---
-import Showcase from "../react/Showcase";
 import { useDict, type Locale } from "../../i18n";
 import { highlight } from "../../lib/highlight";
 import { showcaseSnippets } from "../../lib/snippets";
@@ -23,10 +22,92 @@ const panels = await Promise.all(
 ---
 
 <section id="showcase" class="container-x py-24">
-  <div class="mb-12 max-w-2xl">
+  <div class="mb-12 max-w-2xl" data-reveal>
     <p class="eyebrow mb-3">{t.showcase.eyebrow}</p>
     <h2 class="display text-3xl text-[var(--color-text)] sm:text-4xl">{t.showcase.title}</h2>
     <p class="mt-4 text-[var(--color-text-muted)]">{t.showcase.sub}</p>
   </div>
-  <Showcase client:visible panels={panels} tablist={t.showcase.tablist} />
+
+  <div class="grid gap-6 lg:grid-cols-[260px_1fr]" data-reveal data-showcase>
+    <div role="tablist" aria-label={t.showcase.tablist} aria-orientation="vertical" class="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+      {
+        panels.map((p, i) => (
+          <button
+            id={`showcase-tab-${p.id}`}
+            type="button"
+            role="tab"
+            aria-selected={i === 0 ? "true" : "false"}
+            aria-controls={`showcase-panel-${p.id}`}
+            tabindex={i === 0 ? 0 : -1}
+            class="showcase-tab shrink-0 rounded-lg border px-3.5 py-2.5 text-left text-sm transition"
+          >
+            {p.label}
+          </button>
+        ))
+      }
+    </div>
+
+    <div class="min-w-0">
+      {
+        panels.map((p, i) => (
+          <div id={`showcase-panel-${p.id}`} role="tabpanel" aria-labelledby={`showcase-tab-${p.id}`} hidden={i !== 0}>
+            <p class="mb-4 max-w-2xl text-[15px] leading-relaxed text-[var(--color-text-muted)]">{p.caption}</p>
+            <div class="code-block spotlight panel overflow-hidden">
+              <div class="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-2">
+                <div class="flex items-center gap-2" aria-hidden="true">
+                  <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+                  <span class="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+                  <span class="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
+                </div>
+                <span class="mono text-[11px] tracking-wider text-[var(--color-text-muted)]">{p.title}</span>
+                <span class="w-10" />
+              </div>
+              <div set:html={p.html} />
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </div>
 </section>
+
+<style>
+  .showcase-tab {
+    border-color: transparent;
+    color: var(--color-text-muted);
+  }
+  .showcase-tab:hover {
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  .showcase-tab[aria-selected="true"] {
+    border-color: color-mix(in srgb, var(--color-primary) 50%, transparent);
+    background: var(--color-primary-soft);
+    color: var(--color-text);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-showcase]").forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const select = (tab: HTMLButtonElement, focus = false) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        const panel = root.querySelector<HTMLElement>(`#${t.getAttribute("aria-controls")}`);
+        if (panel) panel.hidden = !on;
+      }
+      if (focus) tab.focus();
+    };
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (e) => {
+        const fwd = e.key === "ArrowRight" || e.key === "ArrowDown";
+        if (!fwd && e.key !== "ArrowLeft" && e.key !== "ArrowUp") return;
+        e.preventDefault();
+        select(tabs[(i + (fwd ? 1 : tabs.length - 1)) % tabs.length], true);
+      });
+    });
+  });
+</script>

@@ -2,6 +2,10 @@
 import Base from "../layouts/Base.astro";
 import Nav from "../components/astro/Nav.astro";
 import Hero from "../components/astro/Hero.astro";
+import Stats from "../components/astro/Stats.astro";
+import ConceptsSection from "../components/astro/ConceptsSection.astro";
+import TerminalSection from "../components/astro/TerminalSection.astro";
+import DocsCta from "../components/astro/DocsCta.astro";
 import Quickstart from "../components/astro/Quickstart.astro";
 import ValueGrid from "../components/astro/ValueGrid.astro";
 import ShowcaseSection from "../components/astro/ShowcaseSection.astro";
@@ -22,12 +26,16 @@ const { locale } = Astro.props;
   <Nav locale={locale} />
   <main>
     <Hero locale={locale} />
+    <Stats locale={locale} />
+    <ConceptsSection locale={locale} />
+    <TerminalSection locale={locale} />
     <Quickstart locale={locale} />
     <ValueGrid locale={locale} />
     <ShowcaseSection locale={locale} />
-    <Modes locale={locale} />
     <Governance locale={locale} />
+    <Modes locale={locale} />
     <Platforms locale={locale} />
+    <DocsCta locale={locale} />
     <FinalCTA locale={locale} />
   </main>
   <Footer locale={locale} />

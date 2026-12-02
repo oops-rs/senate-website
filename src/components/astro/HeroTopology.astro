@@ -1,0 +1,636 @@
+---
+/**
+ * The live deliberation canvas: Senate.app's chamber (tiers of seats around
+ * the Speaker's amber dot) brought to life. A person's request reaches the
+ * Speaker, is routed to a committee chair, fans out to senators of each
+ * runtime and converges into a decision the person confirms.
+ *
+ * Geometry is computed here at build time; the script below only moves
+ * packets along the pre-drawn paths and toggles classes.
+ */
+import { useDict, type Locale } from "../../i18n";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale).topology;
+
+const C = { x: 300, y: 372 };
+const rings = [
+  { r0: 78, r1: 120, n: 5, cls: "ring-1" },
+  { r0: 130, r1: 178, n: 7, cls: "ring-2" },
+  { r0: 188, r1: 238, n: 9, cls: "ring-3" },
+];
+const GAP = 2.4; // degrees between tiles
+const rad = (d: number) => (d * Math.PI) / 180;
+const pt = (r: number, deg: number) => ({ x: C.x + r * Math.cos(rad(deg)), y: C.y - r * Math.sin(rad(deg)) });
+const f = (n: number) => n.toFixed(2);
+
+function sector(r0: number, r1: number, a0: number, a1: number) {
+  const p0 = pt(r1, a0);
+  const p1 = pt(r1, a1);
+  const p2 = pt(r0, a1);
+  const p3 = pt(r0, a0);
+  // angles run counter-clockwise from the right; SVG sweeps: outer arc a0→a1 is sweep 0
+  return `M${f(p0.x)} ${f(p0.y)} A${r1} ${r1} 0 0 0 ${f(p1.x)} ${f(p1.y)} L${f(p2.x)} ${f(p2.y)} A${r0} ${r0} 0 0 1 ${f(p3.x)} ${f(p3.y)} Z`;
+}
+
+type Tile = { d: string; cx: number; cy: number; ring: number; i: number; role?: string; delay: number };
+const tiles: Tile[] = [];
+rings.forEach((ring, ri) => {
+  const span = 180 / ring.n;
+  for (let i = 0; i < ring.n; i++) {
+    const a0 = i * span + GAP / 2;
+    const a1 = (i + 1) * span - GAP / 2;
+    const mid = pt((ring.r0 + ring.r1) / 2, (a0 + a1) / 2);
+    tiles.push({
+      d: sector(ring.r0, ring.r1, a0, a1),
+      cx: mid.x,
+      cy: mid.y,
+      ring: ri,
+      i,
+      delay: Math.round(((i * 7 + ri * 13) % 17) * 310),
+    });
+  }
+});
+
+// Ring 1 centre tile is the chair; ring 2 seats four runtimes. Tiles are
+// indexed counter-clockwise from the right, so index 6 on ring 2 is the far left.
+const roleOf: Record<string, { ring: number; i: number }> = {
+  chair: { ring: 0, i: 2 },
+  claude: { ring: 1, i: 5 },
+  codex: { ring: 1, i: 4 },
+  agy: { ring: 1, i: 2 },
+  acp: { ring: 1, i: 1 },
+};
+for (const [role, at] of Object.entries(roleOf)) {
+  const tile = tiles.find((x) => x.ring === at.ring && x.i === at.i);
+  if (tile) tile.role = role;
+}
+const tileOf = (role: string) => tiles.find((x) => x.role === role)!;
+
+const speaker = { x: C.x, y: C.y - 4 };
+const you = { x: C.x, y: 462 };
+const chair = tileOf("chair");
+
+const curve = (a: { x: number; y: number }, b: { x: number; y: number }, bend = 0.18) => {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const cx = mx - dy * bend;
+  const cy = my + dx * bend;
+  return `M${f(a.x)} ${f(a.y)} Q${f(cx)} ${f(cy)} ${f(b.x)} ${f(b.y)}`;
+};
+
+const runtimes = [
+  { id: "claude", label: "claude", color: "var(--color-rt-claude)" },
+  { id: "codex", label: "codex", color: "var(--color-rt-codex)" },
+  { id: "agy", label: "agy", color: "var(--color-rt-agy)" },
+  { id: "acp", label: "pi · acp", color: "var(--color-rt-acp)" },
+];
+
+const paths = [
+  { id: "you-speaker", d: `M${you.x} ${you.y - 16} L${speaker.x} ${speaker.y + 16}` },
+  { id: "speaker-chair", d: curve({ x: speaker.x, y: speaker.y - 15 }, { x: chair.cx, y: chair.cy + 8 }, 0.0) },
+  ...runtimes.map((r) => {
+    const tile = tileOf(r.id);
+    return { id: `chair-${r.id}`, d: curve({ x: chair.cx, y: chair.cy - 6 }, { x: tile.cx, y: tile.cy }, r.id === "agy" || r.id === "acp" ? -0.22 : 0.22) };
+  }),
+];
+
+const config = JSON.stringify({ log: t.log, seqStart: 412 });
+---
+
+<div class="topology relative" data-topology={config}>
+  <svg viewBox="0 64 600 422" class="block w-full" role="img" aria-labelledby="topology-title topology-desc">
+    <title id="topology-title">{t.title}</title>
+    <desc id="topology-desc">{t.caption}</desc>
+    <defs>
+      <radialGradient id="tp-speaker" cx="50%" cy="45%" r="60%">
+        <stop offset="0%" stop-color="#ffe2a8"></stop>
+        <stop offset="60%" stop-color="#ffc158"></stop>
+        <stop offset="100%" stop-color="#eb6d3b"></stop>
+      </radialGradient>
+      <radialGradient id="tp-halo" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#ffc158" stop-opacity="0.45"></stop>
+        <stop offset="100%" stop-color="#ffc158" stop-opacity="0"></stop>
+      </radialGradient>
+      <linearGradient id="tp-floor" x1="0" x2="1">
+        <stop offset="0" stop-color="#8fa9ec" stop-opacity="0"></stop>
+        <stop offset=".5" stop-color="#8fa9ec" stop-opacity=".7"></stop>
+        <stop offset="1" stop-color="#8fa9ec" stop-opacity="0"></stop>
+      </linearGradient>
+      <filter id="tp-glow" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="5" result="b"></feGaussianBlur>
+        <feMerge><feMergeNode in="b"></feMergeNode><feMergeNode in="SourceGraphic"></feMergeNode></feMerge>
+      </filter>
+    </defs>
+
+    <!-- orbital guides -->
+    <g class="orbits" fill="none">
+      <path d={`M${C.x - 262} ${C.y} A262 262 0 0 1 ${C.x + 262} ${C.y}`} class="orbit orbit-a"></path>
+      <path d={`M${C.x - 284} ${C.y} A284 284 0 0 1 ${C.x + 284} ${C.y}`} class="orbit orbit-b"></path>
+    </g>
+
+    <!-- chamber -->
+    <g class="tiles">
+      {
+        tiles.map((tile) => (
+          <path
+            d={tile.d}
+            class:list={["tile", `ring-${tile.ring + 1}`, tile.role && `role role-${tile.role}`]}
+            data-role={tile.role}
+            style={`--d:${tile.delay}ms`}
+          />
+        ))
+      }
+    </g>
+    <g class="tile-labels mono" text-anchor="middle">
+      <text x={chair.cx} y={chair.cy + 3.5} class="lbl lbl-chair">chair</text>
+      {
+        runtimes.map((r) => {
+          const tile = tileOf(r.id);
+          return (
+            <text x={tile.cx} y={tile.cy + 3.5} class="lbl" data-for={r.id} style={`--rt:${r.color}`}>
+              {r.label}
+            </text>
+          );
+        })
+      }
+    </g>
+
+    <!-- routes -->
+    <g class="routes" fill="none">
+      {paths.map((p) => <path id={`tp-${p.id}`} d={p.d} class="route" data-route={p.id} />)}
+    </g>
+
+    <!-- rostrum + Speaker -->
+    <line x1="92" x2="508" y1={C.y + 30} y2={C.y + 30} stroke="url(#tp-floor)" stroke-width="5" stroke-linecap="round"></line>
+    <circle cx={speaker.x} cy={speaker.y} r="44" fill="url(#tp-halo)" class="speaker-halo"></circle>
+    <circle cx={speaker.x} cy={speaker.y} r="15" fill="url(#tp-speaker)" class="speaker-dot" filter="url(#tp-glow)"></circle>
+    <text x={speaker.x + 24} y={speaker.y + 20} class="mono node-lbl" text-anchor="start">{t.speaker}</text>
+
+    <!-- the person -->
+    <g class="you" transform={`translate(${you.x} ${you.y})`}>
+      <circle r="17" class="you-ring"></circle>
+      <circle r="17" class="you-auth"></circle>
+      <circle cy="-4" r="4.5" fill="#eef0f6"></circle>
+      <path d="M-8 9c1.5-5 4.5-7 8-7s6.5 2 8 7" fill="#eef0f6"></path>
+      <text x="26" y="4" class="mono node-lbl" text-anchor="start">{t.you}</text>
+    </g>
+
+    <!-- decision record -->
+    <g class="decision" transform={`translate(${C.x} 98)`}>
+      <rect x="-118" y="-19" width="236" height="38" rx="19" class="decision-pill"></rect>
+      <circle cx="-96" cy="0" r="7" fill="var(--color-success)"></circle>
+      <path d="M-99.5 0.3l2.4 2.4 4.6-4.8" stroke="#06221a" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+      <text x="-82" y="4.5" class="mono decision-txt">{t.decision}</text>
+    </g>
+
+    <g class="packets"></g>
+  </svg>
+
+  <ol class="tp-log mono" aria-live="off"></ol>
+</div>
+
+<style>
+  .topology {
+    --tile: rgba(143, 169, 236, 0.13);
+    --tile-stroke: rgba(143, 169, 236, 0.22);
+  }
+  .orbit {
+    stroke: rgba(143, 169, 236, 0.16);
+    stroke-width: 1;
+    stroke-dasharray: 2 7;
+  }
+  .orbit-a {
+    animation: orbit-flow 26s linear infinite;
+  }
+  .orbit-b {
+    stroke: rgba(255, 193, 88, 0.12);
+    stroke-dasharray: 1 12;
+    animation: orbit-flow 40s linear infinite reverse;
+  }
+  @keyframes orbit-flow {
+    to {
+      stroke-dashoffset: -400;
+    }
+  }
+
+  .tile {
+    fill: var(--tile);
+    stroke: var(--tile-stroke);
+    stroke-width: 1;
+    stroke-linejoin: round;
+    transition:
+      fill 600ms var(--ease-out-expo),
+      stroke 600ms,
+      filter 600ms,
+      opacity 600ms;
+  }
+  .ring-1 {
+    fill: rgba(143, 169, 236, 0.24);
+  }
+  .ring-3 {
+    fill: rgba(143, 169, 236, 0.07);
+    animation: seat-breathe 5.5s ease-in-out infinite;
+    animation-delay: var(--d);
+  }
+  @keyframes seat-breathe {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  .role-chair.is-lit {
+    fill: rgba(255, 193, 88, 0.85);
+    stroke: #ffd58e;
+    filter: drop-shadow(0 0 10px rgba(255, 193, 88, 0.65));
+  }
+  .role-claude.is-lit {
+    fill: color-mix(in srgb, var(--color-rt-claude) 80%, transparent);
+    stroke: var(--color-rt-claude);
+    filter: drop-shadow(0 0 10px var(--color-rt-claude));
+  }
+  .role-codex.is-lit {
+    fill: color-mix(in srgb, var(--color-rt-codex) 80%, transparent);
+    stroke: var(--color-rt-codex);
+    filter: drop-shadow(0 0 10px var(--color-rt-codex));
+  }
+  .role-agy.is-lit {
+    fill: color-mix(in srgb, var(--color-rt-agy) 80%, transparent);
+    stroke: var(--color-rt-agy);
+    filter: drop-shadow(0 0 10px var(--color-rt-agy));
+  }
+  .role-acp.is-lit {
+    fill: color-mix(in srgb, var(--color-rt-acp) 80%, transparent);
+    stroke: var(--color-rt-acp);
+    filter: drop-shadow(0 0 10px var(--color-rt-acp));
+  }
+
+  .lbl {
+    font-size: 10.5px;
+    fill: var(--rt, #c9d3ee);
+    transition: fill 400ms;
+    pointer-events: none;
+  }
+  .lbl-chair {
+    fill: #ffd58e;
+    font-weight: 500;
+  }
+  .lbl.is-lit,
+  .lbl-chair.is-lit {
+    fill: #0b1124;
+    font-weight: 600;
+  }
+
+  .route {
+    stroke: rgba(143, 169, 236, 0.0);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 5;
+    transition: stroke 500ms;
+  }
+  .route.is-on {
+    stroke: rgba(255, 213, 142, 0.45);
+    animation: orbit-flow 6s linear infinite;
+  }
+
+  .speaker-halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: halo 3.6s ease-in-out infinite;
+  }
+  @keyframes halo {
+    0%,
+    100% {
+      transform: scale(0.85);
+      opacity: 0.7;
+    }
+    50% {
+      transform: scale(1.12);
+      opacity: 1;
+    }
+  }
+  .speaker-dot.is-lit {
+    filter: url(#tp-glow) brightness(1.3);
+  }
+
+  .node-lbl {
+    font-size: 11px;
+    fill: var(--color-text-muted);
+    letter-spacing: 0.04em;
+  }
+
+  .you-ring {
+    fill: #111a31;
+    stroke: rgba(143, 169, 236, 0.5);
+    stroke-width: 1.2;
+  }
+  .you-auth {
+    fill: none;
+    stroke: var(--color-success);
+    stroke-width: 2;
+    opacity: 0;
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .you.is-auth .you-auth {
+    animation: auth-ring 1.4s var(--ease-out-expo) forwards;
+  }
+  @keyframes auth-ring {
+    0% {
+      opacity: 1;
+      transform: scale(0.9);
+    }
+    100% {
+      opacity: 0;
+      transform: scale(2.4);
+    }
+  }
+  .you.is-auth .you-ring {
+    stroke: var(--color-success);
+  }
+
+  .decision {
+    opacity: 0.16;
+    transition:
+      opacity 700ms var(--ease-out-expo),
+      transform 900ms var(--ease-out-expo);
+  }
+  .decision.is-on {
+    opacity: 1;
+  }
+  .decision-pill {
+    fill: rgba(17, 26, 49, 0.92);
+    stroke: rgba(94, 211, 166, 0.55);
+    filter: drop-shadow(0 8px 24px rgba(94, 211, 166, 0.25));
+  }
+  .decision-txt {
+    font-size: 11.5px;
+    fill: var(--color-text);
+  }
+
+  .tp-log {
+    display: grid;
+    gap: 0.3rem;
+    min-height: 6.4rem;
+    margin-top: 0.25rem;
+    padding: 0.85rem 1rem;
+    border-top: 1px solid var(--color-border);
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--color-text-muted);
+    overflow: hidden;
+  }
+  .tp-log :global(li) {
+    display: flex;
+    gap: 0.6rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    animation: log-in 500ms var(--ease-out-expo) both;
+  }
+  .tp-log :global(.seq) {
+    color: var(--color-text-faint);
+  }
+  .tp-log :global(.kind) {
+    min-width: 4.6rem;
+    color: var(--color-primary);
+  }
+  .tp-log :global(.kind-decision) {
+    color: var(--color-success);
+  }
+  @keyframes log-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+</style>
+
+<script>
+  type Config = { log: { kind: string; text: string }[]; seqStart: number };
+
+  const RT_COLOR: Record<string, string> = {
+    chair: "#ffc158",
+    claude: "#f0956a",
+    codex: "#9fb0ff",
+    agy: "#5ed3a6",
+    acp: "#d2a6ff",
+  };
+
+  class Topology {
+    private root: HTMLElement;
+    private svg: SVGSVGElement;
+    private packets: SVGGElement;
+    private logEl: HTMLOListElement;
+    private cfg: Config;
+    private running = false;
+    private visible = false;
+    private generation = 0;
+    private seq = 0;
+    private active = new Set<(now: number) => boolean>();
+    private frame = 0;
+
+    constructor(root: HTMLElement) {
+      this.root = root;
+      this.svg = root.querySelector("svg")!;
+      this.packets = root.querySelector(".packets")!;
+      this.logEl = root.querySelector(".tp-log")!;
+      this.cfg = JSON.parse(root.dataset.topology || "{}");
+    }
+
+    start() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        this.showFinal();
+        return;
+      }
+      const io = new IntersectionObserver((entries) => {
+        this.visible = entries.some((e) => e.isIntersecting);
+        if (!this.visible) this.generation++;
+        else if (!this.running) this.loop();
+      });
+      io.observe(this.root);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) this.generation++;
+        else if (this.visible && !this.running) this.loop();
+      });
+    }
+
+    private showFinal() {
+      this.root.querySelectorAll(".role, .lbl, .lbl-chair").forEach((el) => el.classList.add("is-lit"));
+      this.root.querySelector(".decision")?.classList.add("is-on");
+      this.seq = this.cfg.seqStart;
+      this.cfg.log.slice(-5).forEach((entry) => this.log(entry));
+    }
+
+    private $(sel: string) {
+      return this.root.querySelector(sel);
+    }
+
+    private lit(role: string, on: boolean) {
+      this.$(`.role-${role}`)?.classList.toggle("is-lit", on);
+      const lbl = role === "chair" ? this.$(".lbl-chair") : this.$(`.lbl[data-for="${role}"]`);
+      lbl?.classList.toggle("is-lit", on);
+    }
+
+    private route(id: string, on: boolean) {
+      this.$(`[data-route="${id}"]`)?.classList.toggle("is-on", on);
+    }
+
+    private log(entry: { kind: string; text: string }) {
+      const li = document.createElement("li");
+      const seq = document.createElement("span");
+      seq.className = "seq";
+      seq.textContent = `seq ${this.seq++}`;
+      const kind = document.createElement("span");
+      kind.className = `kind kind-${entry.kind}`;
+      kind.textContent = entry.kind;
+      const text = document.createElement("span");
+      text.textContent = entry.text;
+      li.append(seq, kind, text);
+      this.logEl.append(li);
+      while (this.logEl.children.length > 5) this.logEl.firstElementChild?.remove();
+    }
+
+    private tick = (now: number) => {
+      for (const fn of [...this.active]) if (!fn(now)) this.active.delete(fn);
+      this.frame = this.active.size ? requestAnimationFrame(this.tick) : 0;
+    };
+
+    /** Sends a glowing packet along a route; resolves on arrival. */
+    private packet(id: string, color: string, { reverse = false, duration = 1100 } = {}): Promise<void> {
+      const path = this.svg.querySelector<SVGPathElement>(`#tp-${id}`);
+      if (!path) return Promise.resolve();
+      const len = path.getTotalLength();
+      const NS = "http://www.w3.org/2000/svg";
+      const trail = [0, 1, 2, 3].map((i) => {
+        const c = document.createElementNS(NS, "circle");
+        c.setAttribute("r", String(4.2 - i * 0.8));
+        c.setAttribute("fill", color);
+        c.setAttribute("opacity", String(1 - i * 0.22));
+        if (i === 0) c.setAttribute("filter", "url(#tp-glow)");
+        this.packets.append(c);
+        return c;
+      });
+      this.route(id, true);
+      const start = performance.now();
+      const gen = this.generation;
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          trail.forEach((c) => c.remove());
+          this.route(id, false);
+          resolve();
+        };
+        // rAF can stall (background throttling, no display link): never let the story hang on it.
+        setTimeout(finish, duration + 400);
+        const step = (now: number) => {
+          if (done) return false;
+          if (gen !== this.generation) {
+            finish();
+            return false;
+          }
+          const t = Math.min(1, (now - start) / duration);
+          const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          trail.forEach((c, i) => {
+            const k = Math.max(0, e - i * 0.035);
+            const p = path.getPointAtLength((reverse ? 1 - k : k) * len);
+            c.setAttribute("cx", p.x.toFixed(1));
+            c.setAttribute("cy", p.y.toFixed(1));
+          });
+          if (t >= 1) {
+            finish();
+            return false;
+          }
+          return true;
+        };
+        this.active.add(step);
+        if (!this.frame) this.frame = requestAnimationFrame(this.tick);
+      });
+    }
+
+    private sleep(ms: number) {
+      const gen = this.generation;
+      return new Promise<void>((resolve, reject) =>
+        setTimeout(() => (gen === this.generation ? resolve() : reject(new Error("stopped"))), ms),
+      );
+    }
+
+    private reset() {
+      this.root.querySelectorAll(".is-lit, .is-on, .is-auth").forEach((el) => el.classList.remove("is-lit", "is-on", "is-auth"));
+    }
+
+    private async loop() {
+      this.running = true;
+      const gen = ++this.generation;
+      const L = this.cfg.log;
+      this.seq = this.cfg.seqStart;
+      try {
+        while (gen === this.generation && this.visible && !document.hidden) {
+          this.reset();
+          this.logEl.replaceChildren();
+          this.seq = this.cfg.seqStart;
+          await this.sleep(500);
+
+          // 1. the person asks the Speaker
+          this.log(L[0]);
+          await this.packet("you-speaker", "#eef0f6", { duration: 900 });
+          this.$(".speaker-dot")?.classList.add("is-lit");
+          await this.sleep(250);
+
+          // 2. the Speaker routes to the committee's chair
+          this.log(L[1]);
+          await this.packet("speaker-chair", RT_COLOR.chair, { duration: 800 });
+          this.lit("chair", true);
+          await this.sleep(300);
+
+          // 3. the chair fans out to its senators
+          this.log(L[2]);
+          const rts = ["claude", "codex", "agy", "acp"];
+          await Promise.all(
+            rts.map((rt, i) =>
+              this.sleep(i * 120).then(() => this.packet(`chair-${rt}`, RT_COLOR[rt], { duration: 950 }).then(() => this.lit(rt, true))),
+            ),
+          );
+          await this.sleep(700);
+
+          // 4. answers and checkpoints converge on the chair
+          const order = ["codex", "claude", "agy", "acp"];
+          for (let i = 0; i < order.length; i++) {
+            const rt = order[i];
+            this.log(L[3 + i]);
+            await this.packet(`chair-${rt}`, RT_COLOR[rt], { reverse: true, duration: 750 });
+            await this.sleep(180);
+          }
+          await this.sleep(300);
+
+          // 5. the chair proposes a decision through the Speaker; the person confirms
+          this.log(L[7]);
+          await this.packet("speaker-chair", RT_COLOR.chair, { reverse: true, duration: 800 });
+          await this.packet("you-speaker", "#ffc158", { reverse: true, duration: 800 });
+          this.$(".you")?.classList.add("is-auth");
+          await this.sleep(500);
+          this.log(L[8]);
+          this.$(".decision")?.classList.add("is-on");
+          await this.sleep(3600);
+        }
+      } catch {
+        // stopped: generation changed
+      } finally {
+        this.running = false;
+        // Stopped while scrolled away or hidden: a later observer/visibility event restarts it.
+        if (gen !== this.generation && this.visible && !document.hidden) this.loop();
+      }
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-topology]").forEach((el) => new Topology(el).start());
+</script>

@@ -14,6 +14,27 @@ export interface Tile {
   tag: string;
 }
 
+export type ConceptId =
+  | "senate"
+  | "committee"
+  | "senator"
+  | "chair"
+  | "speaker"
+  | "brief"
+  | "security"
+  | "install";
+
+export interface ConceptItem {
+  id: ConceptId;
+  name: string;
+  /** Few words: what it is. */
+  role: string;
+  body: string;
+  points: string[];
+}
+
+export type TerminalId = "spawn" | "attach" | "inbox" | "acp" | "update";
+
 export interface Dict {
   meta: { title: string; description: string; ogLocale: string };
   nav: {
@@ -25,6 +46,9 @@ export interface Dict {
     github: string;
     langGroup: string;
     home: string;
+    concepts: string;
+    demo: string;
+    docs: string;
   };
   hero: {
     chip: string;
@@ -35,6 +59,43 @@ export interface Dict {
     ctaDocs: string;
     ctaApp: string;
     note: string;
+  };
+  topology: {
+    title: string;
+    caption: string;
+    badge: string;
+    you: string;
+    speaker: string;
+    decision: string;
+    /** Nine log lines, in the order the animation plays them. */
+    log: { kind: string; text: string }[];
+  };
+  stats: { value: number; suffix?: string; label: string }[];
+  concepts: {
+    eyebrow: string;
+    title: string;
+    sub: string;
+    tablist: string;
+    snippetLabel: string;
+    learnMore: string;
+    items: ConceptItem[];
+  };
+  terminal: {
+    eyebrow: string;
+    title: string;
+    sub: string;
+    tablist: string;
+    replay: string;
+    copy: string;
+    copied: string;
+    tabs: Record<TerminalId, { label: string; caption: string }>;
+  };
+  docsCta: {
+    eyebrow: string;
+    title: string;
+    sub: string;
+    cta: string;
+    cards: { title: string; body: string; href: string }[];
   };
   install: {
     tablist: string;

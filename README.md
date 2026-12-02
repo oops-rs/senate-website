@@ -1,16 +1,16 @@
 # senate-website
 
-The official website for [**Senate**](https://github.com/oops-rs/senate), a deliberation system for people and their coding agents (Claude Code, Codex, Antigravity).
+The official website for [**Senate**](https://github.com/oops-rs/senate), a deliberation system for people and their coding agents (Claude Code, Codex, Antigravity and any ACP agent).
 
-Served at **https://senate.elata.ai**: English at `/`, Simplified Chinese at `/zh/`. It also hosts the install scripts and a GitHub Releases proxy, so installing Senate never requires direct access to GitHub.
+Served at **https://senate.elata.ai**: English at `/`, Simplified Chinese at `/zh/`, and the documentation hub at `/docs/`. It also hosts the install scripts and a GitHub Releases proxy, so installing Senate never requires direct access to GitHub.
 
 ## Stack
 
-- **[Astro 5](https://astro.build)**: static site generation, zero JS by default
-- **[React 19](https://react.dev)**: islands only (`InstallTabs`, `Showcase`)
+- **[Astro 5](https://astro.build)**: static site generation; every interactive piece is a small vanilla-TS `<script>` (no UI framework ships to the browser)
+- **Astro content collections**: the `/docs` hub, Markdown under `src/content/docs/`
 - **[Tailwind CSS v4](https://tailwindcss.com)**: via `@tailwindcss/vite`
-- **[Shiki](https://shiki.style)**: build-time highlighting for shell, TOML and JSON
-- **[Cloudflare Workers](https://workers.cloudflare.com)** (with Static Assets via `wrangler.jsonc` + `edge/worker.ts`, and compatible Pages Functions in `functions/`): static hosting plus the `/releases/*` release proxy
+- **[Shiki](https://shiki.style)**: build-time highlighting (components and Markdown)
+- **[Cloudflare Workers](https://workers.cloudflare.com)** (Static Assets via `wrangler.jsonc` + `edge/worker.ts`, and compatible Pages Functions in `functions/`): static hosting plus the `/releases/*` release proxy
 
 Fonts are self-hosted (Inter and JetBrains Mono via `@fontsource/*`). Nothing is loaded from a font CDN.
 
@@ -34,40 +34,60 @@ Requires **Node 20+**.
 src/
 ├── pages/
 │   ├── index.astro            # English  → /      (lang="en")
-│   └── zh/index.astro         # Chinese  → /zh/   (lang="zh-CN")
+│   ├── zh/index.astro         # Chinese  → /zh/   (lang="zh-CN")
+│   └── docs/[...slug].astro   # the docs hub → /docs/, /docs/<page>/ (English)
+├── content/docs/*.md          # docs pages (frontmatter: title, description, section, order, nav?, badge?)
+├── content.config.ts          # the `docs` collection schema
 ├── layouts/
-│   ├── Base.astro             # <html lang>, meta, hreflang, OG, JSON-LD, language memory
-│   └── Landing.astro          # the page, assembled from sections for one locale
-├── i18n/
-│   ├── types.ts               # the Dict shape: every string the page shows
-│   ├── en.ts                  # English copy
-│   └── zh.ts                  # Simplified Chinese copy (typed as Dict, so nothing can be missing)
-├── components/
-│   ├── astro/                 # static sections: Nav, Hero, Quickstart, ValueGrid,
-│   │                          # ShowcaseSection, Modes, Governance, Platforms,
-│   │                          # FinalCTA, Footer, CodeBlock, Emblem
-│   └── react/
-│       ├── InstallTabs.tsx    # client:load / client:visible: install switcher + copy
-│       └── Showcase.tsx       # client:visible: tabs over pre-rendered Shiki panels
+│   ├── Base.astro             # <html lang>, meta, favicons, hreflang, OG, JSON-LD, motion script
+│   ├── Landing.astro          # the landing page, assembled from sections for one locale
+│   └── Docs.astro             # docs shell: sidebar + search, prose, on-this-page TOC, prev/next, copy buttons
+├── i18n/                      # Dict type + en/zh copy for the landing page
+├── components/astro/
+│   ├── Hero.astro + HeroTopology.astro      # animated "live deliberation" chamber (SVG + TS)
+│   ├── ConceptsSection + ConceptExplorer    # "Senate in 60 seconds": tabs + architecture diagram
+│   ├── TerminalSection + TerminalDemo       # animated CLI playback (scripts in lib/terminal-demos.ts)
+│   ├── InstallTabs.astro                    # install switcher + copy
+│   ├── Stats, Quickstart, ValueGrid, ShowcaseSection, Governance, Modes, Platforms, DocsCta, FinalCTA
+│   └── Nav, Footer, AppIcon, CodeBlock
 ├── lib/
-│   ├── snippets.ts            # install commands, URLs, code samples (comments localized)
+│   ├── snippets.ts            # install commands, URLs, code samples (comments localized), VERSION
+│   ├── terminal-demos.ts      # terminal playback scripts
+│   ├── docs-nav.ts            # docs sections, ordering, hrefs
 │   └── highlight.ts           # Shiki wrapper
-└── styles/global.css          # Tailwind import, @theme tokens, base styles
+├── scripts/motion.ts          # scroll reveals, card spotlights, magnetic buttons, parallax, counters, copy
+└── styles/global.css          # Tailwind import, @theme tokens, base styles, motion primitives
 
-functions/                     # Cloudflare Pages Functions
-├── releases/latest.ts                       # GET /releases/latest
-├── releases/download/[tag]/[asset].ts       # GET /releases/download/:tag/:asset
-└── tsconfig.json                            # Workers types, checked by `npm run check`
-edge/releases.ts               # shared proxy logic: allowlist, GitHub fetches
+scripts/make-icons.sh          # regenerate public/ icons from Senate.app's AppIcon.icon
+functions/                     # Cloudflare Pages Functions (release proxy, kept in sync)
+edge/                          # Worker entry + shared proxy logic
 
 public/
-├── install.sh                 # macOS / Linux / WSL installer
-├── install.ps1                # Windows PowerShell installer
-├── _headers                   # security + cache headers
-├── _redirects                 # /zh-cn, /cn → /zh/
-├── _routes.json               # only /releases/* invokes Functions
-├── favicon.svg, og.png
+├── install.sh, install.ps1    # installers
+├── _headers, _redirects, _routes.json
+├── favicon.ico, favicon-{16,32}x{16,32}.png, apple-touch-icon.png, site.webmanifest
+├── senate-icon{,-dark}-{64,192,512}.png   # Senate.app's icon, light and dark appearances
+└── og.png
 ```
+
+## Docs
+
+`/docs` is built from `src/content/docs/*.md`. Each page's frontmatter sets `title`, `description`, `section` (one of the groups in `src/lib/docs-nav.ts`) and `order` within it; `nav` shortens the sidebar label and `badge` adds a tag. The sidebar, prev/next order and the client-side search index (titles, descriptions and h2/h3 headings) are all derived from the collection, so adding a page is adding a Markdown file. The docs are English-only; the landing page is localized.
+
+Docs content is written from the Senate repository's README, `docs/*.md` and the CLI's own `--help`. When Senate changes a command, update the matching page.
+
+## Motion
+
+All animation is CSS plus small vanilla scripts and honours `prefers-reduced-motion` (final states are shown instead):
+
+- **Hero topology** (`HeroTopology.astro`): the icon's chamber as an SVG. A request travels person → Speaker → chair → Claude/Codex/agy/ACP seats and back into a confirmed decision, with a live seq log. Paused off-screen and in hidden tabs.
+- **Concept explorer**: eight concepts; selecting (or hovering the diagram) lights the matching parts, shows the explanation and a real snippet; auto-cycles until touched.
+- **Terminal demo**: typed commands, streamed output, an in-place redrawn `attach` picker; replay and copy.
+- **Page-wide**: `[data-reveal]` scroll reveals, `.spotlight` pointer-follow card borders, `[data-magnetic]` buttons, `[data-parallax]`, `[data-count]` counters.
+
+## Icons
+
+The brand mark is Senate.app's own icon, composed from the Icon Composer layers in the Senate repo (`apps/macos/Senate/AppIcon.icon`). Regenerate with `scripts/make-icons.sh ../senate` (needs ImageMagick 7). `AppIcon.astro` renders it (light = the shipped appearance, `variant="dark"` for the dark one).
 
 ## Localization
 
@@ -137,17 +157,19 @@ Configured via `wrangler.jsonc` (matching `numi-website`): Astro builds pure sta
 
 ## Design tokens
 
-Defined in `src/styles/global.css` under `@theme`. Obsidian ink with civic accents:
+Defined in `src/styles/global.css` under `@theme`, taken from Senate.app's icon: its navy chamber, slate seats, and the Speaker's amber (dark appearance) and ember (light appearance) dot.
 
 | Token | Value | Use |
 |---|---|---|
-| `--color-ink` | `#0A0B10` | page background |
-| `--color-surface` / `-raised` | `#10131A` / `#161A24` | panels, cards |
-| `--color-border` | `#232836` | hairlines |
-| `--color-text` / `-muted` | `#ECE9E2` / `#8F95A5` | text |
-| `--color-primary` | `#D9A95B` | brass: the office, CTAs, emblem |
-| `--color-success` | `#5ED3A6` | emerald: approved, authorized |
-| `--color-accent` | `#8EA2FF` | indigo: transport, agents |
+| `--color-ink` | `#060913` | page background |
+| `--color-surface` / `-raised` | `#0B1122` / `#111A31` | panels, cards |
+| `--color-border` / `-strong` | `#1B2440` / `#2A3658` | hairlines |
+| `--color-text` / `-muted` | `#EEF0F6` / `#9AA5C0` | text |
+| `--color-primary` | `#FFC158` | the Speaker's amber: CTAs, the office |
+| `--color-ember` | `#EB6D3B` | the light icon's dot: gradients, live badges |
+| `--color-accent` | `#8FA9EC` | chamber blue: links, transport |
+| `--color-success` | `#5ED3A6` | approved, authorized |
+| `--color-rt-*` | claude / codex / agy / acp | runtime hues in the diagrams |
 
 ## License
 

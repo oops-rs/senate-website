@@ -14,7 +14,7 @@ const marks = ["I", "II", "III"];
 
 <section id="modes" class="border-y border-[var(--color-border)] bg-[var(--color-surface)]/40 py-24">
   <div class="container-x">
-    <div class="mb-12 max-w-2xl">
+    <div class="mb-12 max-w-2xl" data-reveal>
       <p class="eyebrow mb-3">{t.modes.eyebrow}</p>
       <h2 class="display text-3xl text-[var(--color-text)] sm:text-4xl">{t.modes.title}</h2>
       <p class="mt-4 text-[var(--color-text-muted)]">{t.modes.sub}</p>
@@ -23,7 +23,7 @@ const marks = ["I", "II", "III"];
     <div class="grid gap-6 lg:grid-cols-3">
       {
         t.modes.cards.map((card, i) => (
-          <article class="panel flex min-w-0 flex-col gap-4 p-6">
+          <article class="spotlight panel flex min-w-0 flex-col gap-4 p-6" data-reveal style={`--reveal-delay:${i * 90}ms`}>
             <div class="flex items-center justify-between">
               <div class="flex items-baseline gap-3">
                 <span class="mono text-sm text-[var(--color-primary)]">{marks[i]}</span>

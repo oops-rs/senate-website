@@ -1,8 +1,9 @@
 ---
-import InstallTabs from "../react/InstallTabs";
-import Emblem from "./Emblem.astro";
+import InstallTabs from "./InstallTabs.astro";
+import AppIcon from "./AppIcon.astro";
+import HeroTopology from "./HeroTopology.astro";
 import { useDict, type Locale } from "../../i18n";
-import { GITHUB_URL, INSTALL_COMMANDS, INSTALL_ORDER, MAC_APP_URL } from "../../lib/snippets";
+import { INSTALL_COMMANDS, INSTALL_ORDER, MAC_APP_URL, VERSION } from "../../lib/snippets";
 
 interface Props {
   locale: Locale;
@@ -15,50 +16,114 @@ const options = INSTALL_ORDER.map((id) => ({
   hint: t.install.tabs[id].hint,
   command: INSTALL_COMMANDS[id],
 }));
-const runtimes = ["Claude Code", "Codex", "Antigravity", "ACP"];
+const runtimes = [
+  { name: "Claude Code", color: "var(--color-rt-claude)" },
+  { name: "Codex", color: "var(--color-rt-codex)" },
+  { name: "Antigravity", color: "var(--color-rt-agy)" },
+  { name: "ACP · OpenCode · Gemini · Goose · Pi", color: "var(--color-rt-acp)" },
+];
 ---
 
 <section id="install" class="relative overflow-hidden">
+  <div class="aurora" aria-hidden="true"></div>
   <div class="graph-paper pointer-events-none absolute inset-0" aria-hidden="true"></div>
-  <div class="container-x relative flex flex-col items-center pb-20 pt-20 text-center sm:pt-28">
-    <div
-      class="mb-8 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-raised)] shadow-[var(--shadow-glow)]"
-    >
-      <Emblem size={38} />
+
+  <div class="container-x relative grid items-center gap-12 pb-16 pt-14 sm:pt-20 lg:grid-cols-[1.02fr_1fr] lg:gap-10 lg:pb-24 lg:pt-24">
+    <div class="flex min-w-0 flex-col items-center text-center lg:items-start lg:text-left">
+      <div class="mb-7 flex max-w-full items-center gap-4" data-reveal>
+        <div class="brand-tile float-slow relative" data-magnetic="0.18">
+          <AppIcon size={64} eager class="relative z-10 rounded-[15px]" />
+          <span class="brand-glow" aria-hidden="true"></span>
+        </div>
+        <span class="chip min-w-0">
+          <span class="pulse-dot h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-success)] text-[var(--color-success)]" aria-hidden="true"></span>
+          <span class="truncate">{VERSION} · {t.hero.chip}</span>
+        </span>
+      </div>
+
+      <h1 class="display max-w-3xl text-4xl leading-[1.06] text-[var(--color-text)] sm:text-[3.5rem]" data-reveal style="--reveal-delay:80ms">
+        {t.hero.titleA}
+        <span class="display-italic text-gradient block pb-1">{t.hero.titleEm}</span>
+      </h1>
+
+      <p class="mt-6 max-w-xl text-base leading-relaxed text-[var(--color-text-muted)] sm:text-lg" data-reveal style="--reveal-delay:160ms">
+        {t.hero.sub}
+      </p>
+
+      <div class="mt-9 w-full max-w-2xl lg:-ml-0.5" data-reveal style="--reveal-delay:240ms">
+        <div class="hero-install">
+          <InstallTabs options={options} labels={t.install} size="lg" alignStart />
+        </div>
+      </div>
+
+      <p class="mt-4 text-xs text-[var(--color-text-faint)]">{t.hero.note}</p>
+
+      <div class="mt-7 flex flex-wrap items-center justify-center gap-3 lg:justify-start" data-reveal style="--reveal-delay:320ms">
+        <a href="/docs/" class="btn btn-primary" data-magnetic="0.2">
+          {t.hero.ctaDocs}
+          <span aria-hidden="true">→</span>
+        </a>
+        <a href="#concepts" class="btn btn-ghost">{t.nav.concepts}</a>
+        <a href={MAC_APP_URL} target="_blank" rel="noreferrer" class="btn btn-ghost">{t.hero.ctaApp}</a>
+      </div>
     </div>
 
-    <span class="chip mb-6">
-      <span class="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]" aria-hidden="true"></span>
-      {t.hero.chip}
-    </span>
-
-    <h1 class="display max-w-4xl text-4xl leading-[1.08] text-[var(--color-text)] sm:text-6xl">
-      {t.hero.titleA}
-      <span class="display-italic block text-[var(--color-primary)]">{t.hero.titleEm}</span>
-    </h1>
-
-    <p class="mt-6 max-w-2xl text-base leading-relaxed text-[var(--color-text-muted)] sm:text-lg">
-      {t.hero.sub}
-    </p>
-
-    <div class="mt-10 w-full">
-      <InstallTabs client:load options={options} labels={t.install} size="lg" />
+    <div class="relative min-w-0" data-reveal style="--reveal-delay:200ms">
+      <div class="glass relative overflow-hidden" data-parallax="0.04">
+        <div class="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-2.5">
+          <span class="mono flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-[var(--color-text-muted)]">
+            <span class="pulse-dot h-1.5 w-1.5 rounded-full bg-[var(--color-ember)] text-[var(--color-ember)]" aria-hidden="true"></span>
+            {t.topology.badge}
+          </span>
+          <span class="mono text-[11px] text-[var(--color-text-faint)]">/acme/alice-desk · refund</span>
+        </div>
+        <HeroTopology locale={locale} />
+      </div>
     </div>
+  </div>
 
-    <p class="mt-4 text-xs text-[var(--color-text-faint)]">{t.hero.note}</p>
-
-    <div class="mt-8 flex flex-wrap items-center justify-center gap-3">
-      <a href={GITHUB_URL + "#readme"} target="_blank" rel="noreferrer" class="btn btn-primary">
-        {t.hero.ctaDocs}
-        <span aria-hidden="true">→</span>
-      </a>
-      <a href={MAC_APP_URL} target="_blank" rel="noreferrer" class="btn btn-ghost">{t.hero.ctaApp}</a>
-    </div>
-
-    <div class="mt-14 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-[var(--color-text-faint)]">
+  <div class="container-x relative pb-14">
+    <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm text-[var(--color-text-faint)]">
       <span class="eyebrow !text-[var(--color-text-faint)]">{t.hero.worksWith}</span>
-      {runtimes.map((r) => <span class="mono text-[var(--color-text-muted)]">{r}</span>)}
+      {
+        runtimes.map((r) => (
+          <span class="mono flex items-center gap-2 text-[var(--color-text-muted)]">
+            <span class="h-1.5 w-1.5 rounded-full" style={`background:${r.color}`} aria-hidden="true" />
+            {r.name}
+          </span>
+        ))
+      }
     </div>
   </div>
   <div class="colonnade" aria-hidden="true"></div>
 </section>
+
+<style>
+  .brand-tile {
+    border-radius: 16px;
+    box-shadow: var(--shadow-brand);
+  }
+  .brand-glow {
+    position: absolute;
+    inset: -14px;
+    border-radius: 26px;
+    background: radial-gradient(circle at 50% 60%, rgba(255, 193, 88, 0.35), transparent 70%);
+    filter: blur(10px);
+    animation: halo-breathe 4s ease-in-out infinite;
+  }
+  @keyframes halo-breathe {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  /* drop the tab hints in the narrower hero column so the switcher stays on one row */
+  @media (min-width: 1024px) {
+    .hero-install :global([role="tab"] .mono) {
+      display: none;
+    }
+  }
+</style>

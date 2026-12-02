@@ -1,0 +1,34 @@
+---
+import { useDict, type Locale } from "../../i18n";
+
+interface Props {
+  locale: Locale;
+}
+const t = useDict(Astro.props.locale).docsCta;
+---
+
+<section id="docs" class="container-x py-24">
+  <div class="grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
+    <div data-reveal>
+      <p class="eyebrow mb-3">{t.eyebrow}</p>
+      <h2 class="display text-3xl text-[var(--color-text)] sm:text-4xl">{t.title}</h2>
+      <p class="mt-4 max-w-lg text-[var(--color-text-muted)]">{t.sub}</p>
+      <a href="/docs/" class="btn btn-primary mt-8" data-magnetic="0.2">{t.cta} <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2">
+      {
+        t.cards.map((c, i) => (
+          <a href={c.href} class="spotlight panel group flex flex-col gap-2 p-5 transition" data-reveal style={`--reveal-delay:${i * 70}ms`}>
+            <span class="flex items-center justify-between text-base font-semibold text-[var(--color-text)]">
+              {c.title}
+              <span class="text-[var(--color-text-faint)] transition group-hover:translate-x-1 group-hover:text-[var(--color-primary)]" aria-hidden="true">
+                →
+              </span>
+            </span>
+            <span class="text-sm text-[var(--color-text-muted)]">{c.body}</span>
+          </a>
+        ))
+      }
+    </div>
+  </div>
+</section>

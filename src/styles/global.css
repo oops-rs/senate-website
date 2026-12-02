@@ -9,28 +9,44 @@
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/500.css";
 
+/*
+ * Palette taken from Senate.app's icon (apps/macos/Senate/AppIcon.icon):
+ * the dark appearance's navy chamber gradient (#1e2a4a → #0b1124), its slate
+ * seat tiles, the Speaker's amber dot (#ffc158) and the light appearance's
+ * ember dot (#eb6d3b).
+ */
 @theme {
-  /* obsidian ink */
-  --color-ink: #0a0b10;
-  --color-surface: #10131a;
-  --color-surface-raised: #161a24;
-  --color-border: #232836;
-  --color-border-strong: #313849;
-  --color-text: #ece9e2;
-  --color-text-muted: #8f95a5;
-  --color-text-faint: #646b7c;
-  /* civic accents: brass for office, emerald for "approved", indigo for agents */
-  --color-primary: #d9a95b;
-  --color-primary-strong: #f0c47a;
-  --color-primary-soft: #d9a95b26;
-  --color-accent: #8ea2ff;
+  --color-ink: #060913;
+  --color-surface: #0b1122;
+  --color-surface-raised: #111a31;
+  --color-border: #1b2440;
+  --color-border-strong: #2a3658;
+  --color-text: #eef0f6;
+  --color-text-muted: #9aa5c0;
+  --color-text-faint: #637091;
+  --color-primary: #ffc158;
+  --color-primary-strong: #ffd58e;
+  --color-primary-soft: #ffc15824;
+  --color-ember: #eb6d3b;
+  --color-chamber: #243a68;
+  --color-accent: #8fa9ec;
   --color-success: #5ed3a6;
+  --color-danger: #ff7a7a;
+
+  /* runtime hues used by the diagrams */
+  --color-rt-claude: #f0956a;
+  --color-rt-codex: #9fb0ff;
+  --color-rt-agy: #5ed3a6;
+  --color-rt-acp: #d2a6ff;
 
   --font-sans: "Inter", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", ui-sans-serif, system-ui,
     sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
 
-  --shadow-glow: 0 0 0 1px #232836, 0 24px 70px -24px #000;
+  --shadow-glow: 0 0 0 1px #1b2440, 0 24px 70px -24px #000;
+  --shadow-brand: 0 18px 50px -12px rgba(255, 193, 88, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.06);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @layer base {
@@ -46,14 +62,15 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     scroll-behavior: smooth;
-    scroll-padding-top: 4.5rem;
+    scroll-padding-top: 5rem;
   }
 
   body {
     min-height: 100dvh;
     background-image:
-      radial-gradient(ellipse 70% 50% at 50% -8%, rgba(217, 169, 91, 0.1), transparent 62%),
-      radial-gradient(ellipse 40% 30% at 85% 10%, rgba(142, 162, 255, 0.05), transparent 70%);
+      radial-gradient(ellipse 70% 50% at 50% -10%, rgba(36, 58, 104, 0.55), transparent 65%),
+      radial-gradient(ellipse 40% 30% at 85% 8%, rgba(255, 193, 88, 0.06), transparent 70%),
+      radial-gradient(ellipse 50% 40% at 10% 30%, rgba(143, 169, 236, 0.05), transparent 70%);
     background-attachment: fixed;
   }
 
@@ -63,7 +80,7 @@
 
   ::selection {
     background-color: var(--color-primary);
-    color: #0a0b10;
+    color: #0b1124;
   }
 
   :focus-visible {
@@ -74,26 +91,26 @@
 
   .graph-paper {
     background-image:
-      linear-gradient(var(--color-border) 1px, transparent 1px),
-      linear-gradient(90deg, var(--color-border) 1px, transparent 1px);
-    background-size: 32px 32px;
+      linear-gradient(var(--color-border-strong) 1px, transparent 1px),
+      linear-gradient(90deg, var(--color-border-strong) 1px, transparent 1px);
+    background-size: 36px 36px;
     background-position: -1px -1px;
-    opacity: 0.07;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 30%, transparent 75%);
+    opacity: 0.12;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 30%, #000 25%, transparent 75%);
   }
 
   /* fluted column rule — the civic counterpart to a horizontal divider */
   .colonnade {
-    background-image: repeating-linear-gradient(90deg, var(--color-border) 0 1px, transparent 1px 10px);
+    background-image: repeating-linear-gradient(90deg, var(--color-border-strong) 0 1px, transparent 1px 10px);
     height: 10px;
-    opacity: 0.6;
+    opacity: 0.5;
     mask-image: linear-gradient(90deg, transparent, #000 20%, #000 80%, transparent);
   }
 }
 
 @layer components {
   .container-x {
-    max-width: 1200px;
+    max-width: 1240px;
     margin-inline: auto;
     padding-inline: 1.25rem;
   }
@@ -131,6 +148,14 @@
     letter-spacing: -0.01em;
   }
 
+  /* amber → ember sweep, the two dots of the icon's two appearances */
+  .text-gradient {
+    background: linear-gradient(100deg, var(--color-primary-strong) 0%, var(--color-primary) 40%, var(--color-ember) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
   .eyebrow {
     font-family: var(--font-mono);
     font-size: 0.75rem;
@@ -154,14 +179,28 @@
 
   .panel {
     border: 1px solid var(--color-border);
-    background: linear-gradient(180deg, #10131a 0%, #0c0e14 100%);
-    border-radius: 14px;
+    background: linear-gradient(180deg, #0d1427 0%, #090e1c 100%);
+    border-radius: 16px;
   }
 
   .panel-raised {
     border: 1px solid var(--color-border);
     background: var(--color-surface-raised);
-    border-radius: 14px;
+    border-radius: 16px;
+  }
+
+  /* frosted glass with a hairline highlight on the top edge */
+  .glass {
+    border: 1px solid rgba(143, 169, 236, 0.14);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.01)) padding-box,
+      color-mix(in srgb, var(--color-surface) 72%, transparent);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.06),
+      0 30px 80px -30px rgba(0, 0, 0, 0.8);
+    border-radius: 20px;
   }
 
   .btn {
@@ -175,16 +214,19 @@
     transition:
       border-color 150ms,
       background-color 150ms,
-      color 150ms;
+      color 150ms,
+      transform 250ms var(--ease-out-expo),
+      box-shadow 250ms;
   }
 
   .btn-primary {
-    background: var(--color-primary);
-    color: #17120a;
+    background: linear-gradient(180deg, var(--color-primary-strong), var(--color-primary));
+    color: #1a1204;
+    box-shadow: 0 8px 24px -10px rgba(255, 193, 88, 0.6);
   }
 
   .btn-primary:hover {
-    background: var(--color-primary-strong);
+    box-shadow: 0 10px 30px -8px rgba(255, 193, 88, 0.75);
   }
 
   .btn-ghost {
@@ -214,6 +256,152 @@
     padding: 1rem 1.125rem;
     font-size: 0.75rem;
   }
+
+  /* ── motion primitives (driven by src/scripts/motion.ts) ─────────────── */
+
+  /* Scroll reveal: hidden only once JS has marked the document as able to reveal. */
+  .motion-ready [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+    transition:
+      opacity 800ms var(--ease-out-expo),
+      transform 900ms var(--ease-out-expo);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+
+  .motion-ready [data-reveal].is-revealed {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Pointer spotlight on cards: --mx/--my are set by motion.ts */
+  .spotlight {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .spotlight::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+      380px circle at var(--mx, 50%) var(--my, 50%),
+      rgba(255, 193, 88, 0.55),
+      rgba(143, 169, 236, 0.25) 35%,
+      transparent 60%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 300ms;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .spotlight::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(500px circle at var(--mx, 50%) var(--my, 50%), rgba(143, 169, 236, 0.07), transparent 45%);
+    opacity: 0;
+    transition: opacity 300ms;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .spotlight:hover::before,
+  .spotlight:hover::after {
+    opacity: 1;
+  }
+
+  [data-magnetic] {
+    transition: transform 400ms var(--ease-out-expo);
+    will-change: transform;
+  }
+
+  /* drifting aurora behind the hero */
+  .aurora {
+    position: absolute;
+    inset: -20% -10% auto;
+    height: 120%;
+    background:
+      radial-gradient(40% 35% at 30% 40%, rgba(36, 58, 104, 0.55), transparent 70%),
+      radial-gradient(30% 30% at 70% 30%, rgba(255, 193, 88, 0.1), transparent 70%),
+      radial-gradient(35% 30% at 60% 70%, rgba(143, 169, 236, 0.1), transparent 70%);
+    filter: blur(30px);
+    animation: aurora-drift 22s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+
+  @keyframes aurora-drift {
+    0% {
+      transform: translate3d(-3%, 0, 0) scale(1);
+    }
+    100% {
+      transform: translate3d(3%, -4%, 0) scale(1.08);
+    }
+  }
+
+  .float-slow {
+    animation: float-y 7s ease-in-out infinite;
+  }
+
+  @keyframes float-y {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
+  }
+
+  .pulse-dot {
+    position: relative;
+  }
+
+  .pulse-dot::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    animation: pulse-ring 2.2s var(--ease-out-expo) infinite;
+  }
+
+  @keyframes pulse-ring {
+    0% {
+      transform: scale(0.6);
+      opacity: 0.9;
+    }
+    100% {
+      transform: scale(2.2);
+      opacity: 0;
+    }
+  }
+
+  /* blinking terminal caret */
+  .caret {
+    display: inline-block;
+    width: 0.55em;
+    height: 1.1em;
+    margin-left: 1px;
+    vertical-align: -0.18em;
+    background: var(--color-primary);
+    animation: caret-blink 1.05s steps(1) infinite;
+  }
+
+  @keyframes caret-blink {
+    50% {
+      opacity: 0;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -227,5 +415,10 @@
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
+  }
+
+  .motion-ready [data-reveal] {
+    opacity: 1;
+    transform: none;
   }
 }

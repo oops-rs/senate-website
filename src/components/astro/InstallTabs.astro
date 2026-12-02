@@ -1,0 +1,157 @@
+---
+/**
+ * Install method switcher with a copy button. Every command is rendered at
+ * build time; the script only switches tabs and copies.
+ */
+export interface InstallOption {
+  id: string;
+  label: string;
+  hint: string;
+  command: string;
+}
+interface Props {
+  options: readonly InstallOption[];
+  labels: { tablist: string; copy: string; copied: string };
+  size?: "md" | "lg";
+  /** Left-align on large screens (hero column). */
+  alignStart?: boolean;
+}
+const { options, labels, size = "lg", alignStart = false } = Astro.props;
+const large = size === "lg";
+const uid = `install-${size}`;
+---
+
+<div class:list={["install-tabs flex w-full flex-col items-center gap-4", alignStart && "lg:items-start"]} data-install-tabs data-copied-label={labels.copied}>
+  <div
+    role="tablist"
+    aria-label={labels.tablist}
+    class="flex max-w-full flex-wrap items-center justify-center gap-0.5 rounded-2xl border border-[var(--color-border)] bg-[var(--color-ink)] p-0.5 sm:rounded-full"
+  >
+    {
+      options.map((o, i) => (
+        <button
+          id={`${uid}-tab-${o.id}`}
+          type="button"
+          role="tab"
+          aria-selected={i === 0 ? "true" : "false"}
+          aria-controls={`${uid}-panel`}
+          tabindex={i === 0 ? 0 : -1}
+          data-command={o.command}
+          data-prompt={o.id === "windows" ? ">" : "$"}
+          class="install-tab rounded-full px-3 py-1.5 text-xs transition sm:px-3.5"
+        >
+          <span class="font-medium">{o.label}</span>
+          <span class="mono ml-1.5 hidden text-[10px] text-[var(--color-text-faint)] sm:inline">{o.hint}</span>
+        </button>
+      ))
+    }
+  </div>
+
+  <div
+    id={`${uid}-panel`}
+    role="tabpanel"
+    aria-labelledby={`${uid}-tab-${options[0]?.id}`}
+    class:list={[
+      "group flex w-full max-w-2xl items-center gap-3 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] shadow-[var(--shadow-glow)] transition hover:border-[var(--color-border-strong)]",
+      large ? "px-4 py-3.5 sm:px-5" : "px-4 py-3",
+    ]}
+  >
+    <span aria-hidden="true" class="mono select-none text-[var(--color-primary)]" data-prompt-el>{options[0]?.id === "windows" ? ">" : "$"}</span>
+    <code class:list={["mono min-w-0 flex-1 overflow-x-auto whitespace-nowrap text-left text-[var(--color-text)]", large ? "text-sm sm:text-[15px]" : "text-sm"]} data-command-el>
+      {options[0]?.command}
+    </code>
+    <button
+      type="button"
+      aria-label={labels.copy}
+      title={labels.copy}
+      data-copy-btn
+      class:list={[
+        "install-copy flex shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface-raised)] text-[var(--color-text-muted)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-text)]",
+        large ? "h-9 w-9" : "h-8 w-8",
+      ]}
+    >
+      <svg class="i-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+      </svg>
+      <svg class="i-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="20 6 9 17 4 12"></polyline>
+      </svg>
+    </button>
+    <span class="sr-only" aria-live="polite" data-status></span>
+  </div>
+</div>
+
+<style>
+  .install-tab {
+    color: var(--color-text-muted);
+  }
+  .install-tab:hover {
+    color: var(--color-text);
+  }
+  .install-tab[aria-selected="true"] {
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  }
+  .install-copy .i-ok {
+    display: none;
+  }
+  .install-copy[data-copied] {
+    color: var(--color-success);
+  }
+  .install-copy[data-copied] .i-ok {
+    display: block;
+  }
+  .install-copy[data-copied] .i-copy {
+    display: none;
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-install-tabs]").forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const panel = root.querySelector<HTMLElement>("[role=tabpanel]")!;
+    const cmd = root.querySelector<HTMLElement>("[data-command-el]")!;
+    const prompt = root.querySelector<HTMLElement>("[data-prompt-el]")!;
+    const copy = root.querySelector<HTMLButtonElement>("[data-copy-btn]")!;
+    const status = root.querySelector<HTMLElement>("[data-status]")!;
+
+    const select = (tab: HTMLButtonElement, focus = false) => {
+      for (const t of tabs) {
+        const on = t === tab;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+      }
+      cmd.textContent = tab.dataset.command ?? "";
+      prompt.textContent = tab.dataset.prompt ?? "$";
+      panel.setAttribute("aria-labelledby", tab.id);
+      delete copy.dataset.copied;
+      status.textContent = "";
+      if (focus) tab.focus();
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        e.preventDefault();
+        select(tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length], true);
+      });
+    });
+
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(cmd.textContent?.trim() ?? "");
+        copy.dataset.copied = "true";
+        status.textContent = root.dataset.copiedLabel ?? "";
+        setTimeout(() => {
+          delete copy.dataset.copied;
+          status.textContent = "";
+        }, 1500);
+      } catch {
+        // clipboard unavailable: the command stays selectable
+      }
+    });
+  });
+</script>

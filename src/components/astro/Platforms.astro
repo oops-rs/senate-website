@@ -17,7 +17,7 @@ const t = useDict(locale);
     <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
       {
         t.platforms.items.map((p) => (
-          <li class="panel flex flex-col items-center gap-1 px-4 py-5 text-center">
+          <li class="spotlight panel flex flex-col items-center gap-1 px-4 py-5 text-center" data-reveal>
             <span class="text-sm font-semibold text-[var(--color-text)]">{p.name}</span>
             <span class="mono text-[11px] text-[var(--color-text-muted)]">{p.detail}</span>
           </li>

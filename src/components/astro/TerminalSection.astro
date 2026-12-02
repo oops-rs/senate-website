@@ -1,0 +1,39 @@
+---
+import TerminalDemo from "./TerminalDemo.astro";
+import { useDict, type Locale } from "../../i18n";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale).terminal;
+---
+
+<section id="demo" class="relative overflow-hidden border-y border-[var(--color-border)] bg-[var(--color-surface)]/40 py-24">
+  <div
+    class="pointer-events-none absolute inset-0"
+    style="background: radial-gradient(ellipse 50% 60% at 80% 20%, rgba(36,58,104,0.35), transparent 70%);"
+    aria-hidden="true"
+  >
+  </div>
+  <div class="container-x relative grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-center">
+    <div class="min-w-0" data-reveal>
+      <p class="eyebrow mb-3">{t.eyebrow}</p>
+      <h2 class="display text-3xl text-[var(--color-text)] sm:text-5xl">{t.title}</h2>
+      <p class="mt-4 text-[var(--color-text-muted)]">{t.sub}</p>
+      <ul class="mt-8 grid gap-3 text-sm">
+        {
+          (["spawn", "attach", "inbox", "acp", "update"] as const).map((id) => (
+            <li class="flex gap-3">
+              <code class="mono w-32 shrink-0 whitespace-nowrap text-[var(--color-primary)]">{t.tabs[id].label}</code>
+              <span class="text-[var(--color-text-muted)]">{t.tabs[id].caption}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div class="min-w-0" data-reveal style="--reveal-delay:120ms">
+      <TerminalDemo locale={locale} />
+    </div>
+  </div>
+</section>

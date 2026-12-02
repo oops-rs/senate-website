@@ -1,0 +1,31 @@
+---
+/**
+ * Senate.app's own icon, composed from apps/macos/Senate/AppIcon.icon
+ * (see public/senate-icon-*.png). `variant` picks the icon's light (the
+ * shipped default) or dark appearance.
+ */
+interface Props {
+  size?: number;
+  variant?: "light" | "dark";
+  class?: string;
+  /** Load eagerly (above the fold). */
+  eager?: boolean;
+}
+const { size = 28, variant = "light", class: className = "", eager = false } = Astro.props;
+const base = variant === "dark" ? "/senate-icon-dark" : "/senate-icon";
+const src = size <= 32 ? `${base}-64.png` : size <= 96 ? `${base}-192.png` : `${base}-512.png`;
+const srcset =
+  size <= 32 ? `${base}-64.png 2x, ${base}-192.png 3x` : size <= 96 ? `${base}-192.png 2x, ${base}-512.png 3x` : undefined;
+---
+
+<img
+  src={src}
+  srcset={srcset}
+  width={size}
+  height={size}
+  alt=""
+  decoding="async"
+  loading={eager ? "eager" : "lazy"}
+  class={className}
+  draggable="false"
+/>

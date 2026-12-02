@@ -1,0 +1,514 @@
+---
+/**
+ * "Senate in 60 seconds": a tablist of the eight concepts beside an
+ * architecture diagram. Selecting a concept lights the parts of the diagram
+ * tagged with it (data-c) and shows its explanation and a real snippet.
+ * Without interaction it cycles through the concepts while on screen.
+ */
+import { useDict, type Locale } from "../../i18n";
+import { highlight } from "../../lib/highlight";
+import { conceptSnippets } from "../../lib/snippets";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale).concepts;
+const snippets = conceptSnippets(locale);
+const panels = await Promise.all(
+  t.items.map(async (item) => ({
+    ...item,
+    html: await highlight(snippets[item.id].code, snippets[item.id].lang),
+    href: snippets[item.id].href,
+  })),
+);
+
+// Diagram members: committee → [x offset, members]
+const committees = [
+  { name: "refund", x: 52, members: [{ n: "claude", c: "var(--color-rt-claude)" }, { n: "codex", c: "var(--color-rt-codex)" }, { n: "agy", c: "var(--color-rt-agy)" }] },
+  { name: "web", x: 336, members: [{ n: "pi·acp", c: "var(--color-rt-acp)" }, { n: "claude", c: "var(--color-rt-claude)" }, { n: "you", c: "#eef0f6" }] },
+];
+const icons: Record<string, string> = {
+  senate: "M4 20h16M6 17V10M10 17V10M14 17V10M18 17V10M3 9l9-5 9 5",
+  committee: "M4 6h16M4 12h16M4 18h10",
+  senator: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0",
+  chair: "M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.9Z",
+  speaker: "M12 2a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Zm7 9a7 7 0 0 1-14 0m7 7v4",
+  brief: "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
+  security: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  install: "M12 3v12m0 0-4-4m4 4 4-4M5 21h14",
+};
+---
+
+<div class="cx grid gap-6 lg:grid-cols-[250px_1fr]" data-concepts data-active={t.items[0]?.id}>
+  <div role="tablist" aria-label={t.tablist} aria-orientation="vertical" class="cx-tabs flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+    {
+      t.items.map((item, i) => (
+        <button
+          type="button"
+          role="tab"
+          id={`cx-tab-${item.id}`}
+          aria-controls={`cx-panel-${item.id}`}
+          aria-selected={i === 0 ? "true" : "false"}
+          tabindex={i === 0 ? 0 : -1}
+          data-concept={item.id}
+          class="cx-tab group flex shrink-0 items-center gap-3 rounded-xl border border-transparent px-3 py-2.5 text-left transition"
+        >
+          <span class="cx-ico flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)]">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d={icons[item.id]} />
+            </svg>
+          </span>
+          <span class="flex min-w-0 flex-col">
+            <span class="text-sm font-medium text-[var(--color-text)]">{item.name}</span>
+            <span class="hidden truncate text-xs text-[var(--color-text-faint)] lg:block">{item.role}</span>
+          </span>
+          <span class="cx-progress ml-auto hidden h-1 w-6 overflow-hidden rounded-full bg-[var(--color-border)] lg:block" aria-hidden="true">
+            <span class="block h-full w-full origin-left scale-x-0 bg-[var(--color-primary)]"></span>
+          </span>
+        </button>
+      ))
+    }
+  </div>
+
+  <div class="glass min-w-0 overflow-hidden">
+    <!-- architecture diagram -->
+    <div class="relative border-b border-[var(--color-border)] bg-[radial-gradient(ellipse_at_50%_0%,rgba(36,58,104,0.35),transparent_70%)] px-3 pt-3 sm:px-5 sm:pt-5">
+      <svg viewBox="0 0 640 440" class="cx-diagram block w-full" aria-hidden="true">
+        <defs>
+          <marker id="cx-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 10 5 0 10z" fill="currentColor"></path>
+          </marker>
+        </defs>
+
+        <!-- parent Senate -->
+        <g data-c="senate">
+          <rect x="8" y="8" width="624" height="424" rx="22" class="box box-parent"></rect>
+          <text x="28" y="32" class="mono t-label">/acme · team Senate</text>
+          <text x="612" y="32" class="mono t-faint" text-anchor="end">senated --config</text>
+        </g>
+        <!-- uplink -->
+        <g data-c="senate">
+          <line x1="320" y1="42" x2="320" y2="56" class="wire" marker-start="url(#cx-arrow)"></line>
+          <text x="330" y="52" class="mono t-faint">HTTP · SSE</text>
+        </g>
+
+        <!-- child Senate (your machine) -->
+        <g data-c="senate install">
+          <rect x="26" y="58" width="588" height="304" rx="18" class="box box-child"></rect>
+          <text x="44" y="80" class="mono t-label">/acme/alice-desk · your machine</text>
+        </g>
+        <g data-c="install">
+          <rect x="482" y="68" width="118" height="20" rx="10" class="chip-r"></rect>
+          <text x="541" y="82" class="mono t-chip" text-anchor="middle">senate · senated</text>
+        </g>
+
+        <!-- Speaker's desk -->
+        <g data-c="speaker">
+          <rect x="160" y="94" width="320" height="44" rx="12" class="box box-desk"></rect>
+          <circle cx="184" cy="116" r="8" fill="url(#cx-amber)" class="speaker-dot"></circle>
+          <text x="200" y="113" class="t-strong">Speaker's desk</text>
+          <text x="200" y="128" class="mono t-faint">routing · crossings · escalations</text>
+          <rect x="404" y="106" width="64" height="20" rx="6" class="chip-r"></rect>
+          <text x="436" y="120" class="mono t-chip" text-anchor="middle">secretary</text>
+        </g>
+        <radialGradient id="cx-amber" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#ffe2a8"></stop>
+          <stop offset="65%" stop-color="#ffc158"></stop>
+          <stop offset="100%" stop-color="#eb6d3b"></stop>
+        </radialGradient>
+
+        <!-- desk → chairs -->
+        <g data-c="speaker chair" class="wires">
+          <path d="M260 138 C260 160 182 150 182 178" class="wire flow"></path>
+          <path d="M380 138 C380 160 466 150 466 178" class="wire flow"></path>
+        </g>
+
+        {
+          committees.map((cm) => (
+            <g>
+              <g data-c="committee">
+                <rect x={cm.x} y="158" width="252" height="190" rx="14" class="box box-committee" />
+                <text x={cm.x + 14} y="176" class="mono t-label">
+                  {cm.name}
+                </text>
+                <text x={cm.x + 238} y="176" class="mono t-faint" text-anchor="end">
+                  committee
+                </text>
+              </g>
+              <g data-c="chair">
+                <rect x={cm.x + 86} y="184" width="80" height="26" rx="8" class="tile-chair" />
+                <text x={cm.x + 126} y="201" class="mono t-chair" text-anchor="middle">
+                  chair
+                </text>
+              </g>
+              <g data-c="chair" class="wires">
+                {cm.members.map((_, i) => (
+                  <path d={`M${cm.x + 126} 210 C${cm.x + 126} 222 ${cm.x + 46 + i * 80} 222 ${cm.x + 46 + i * 80} 234`} class="wire" />
+                ))}
+              </g>
+              <g data-c="security">
+                <rect x={cm.x + 8} y="228" width="236" height="50" rx="10" class="coalition" />
+              </g>
+              <g data-c="senator">
+                {cm.members.map((m, i) => (
+                  <g>
+                    <rect x={cm.x + 14 + i * 80} y="236" width="64" height="34" rx="8" class="tile-senator" style={`--rt:${m.c}`} />
+                    <circle cx={cm.x + 27 + i * 80} cy="253" r="4" fill={m.c} />
+                    <text x={cm.x + 35 + i * 80} y="257" class="mono t-member">
+                      {m.n}
+                    </text>
+                  </g>
+                ))}
+              </g>
+              <g data-c="brief">
+                <text x={cm.x + 14} y="298" class="mono t-faint">
+                  log · brief
+                </text>
+                {Array.from({ length: 14 }, (_, i) => (
+                  <rect x={cm.x + 14 + i * 16.5} y="306" width="13" height="13" rx="3" class="cell" style={`--i:${i}`} />
+                ))}
+                <text x={cm.x + 14} y="338" class="mono t-faint">
+                  PROGRESS · DECISIONS · OPEN
+                </text>
+              </g>
+            </g>
+          ))
+        }
+
+        <!-- the person -->
+        <g data-c="security speaker">
+          <path d="M320 362 L320 382" class="wire" marker-start="url(#cx-arrow)"></path>
+          <circle cx="320" cy="404" r="18" class="person"></circle>
+          <circle cx="320" cy="399" r="4.5" fill="#eef0f6"></circle>
+          <path d="M312 413c1.5-5 4.5-7 8-7s6.5 2 8 7" fill="#eef0f6"></path>
+          <text x="346" y="400" class="t-strong">you</text>
+          <text x="346" y="414" class="mono t-faint">Speaker · Touch ID</text>
+        </g>
+        <g data-c="security">
+          <text x="44" y="406" class="mono t-faint">coalition · Job Object · cgroup</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- detail panels -->
+    {
+      panels.map((p, i) => (
+        <div
+          role="tabpanel"
+          id={`cx-panel-${p.id}`}
+          aria-labelledby={`cx-tab-${p.id}`}
+          class="cx-panel grid gap-6 p-5 sm:p-7 xl:grid-cols-[1fr_1.05fr]"
+          hidden={i !== 0}
+        >
+          <div class="min-w-0">
+            <p class="mono text-xs uppercase tracking-[0.14em] text-[var(--color-primary)]">{p.role}</p>
+            <h3 class="display mt-2 text-2xl text-[var(--color-text)]">{p.name}</h3>
+            <p class="mt-3 text-sm leading-relaxed text-[var(--color-text-muted)]">{p.body}</p>
+            <ul class="mt-4 grid gap-2">
+              {p.points.map((pt) => (
+                <li class="flex items-start gap-2.5 text-sm text-[var(--color-text)]">
+                  <span class="mt-[7px] h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--color-primary)]" aria-hidden="true" />
+                  <span>{pt}</span>
+                </li>
+              ))}
+            </ul>
+            <a href={p.href} class="mt-5 inline-flex items-center gap-1.5 text-sm text-[var(--color-accent)] transition hover:text-[var(--color-text)]">
+              {t.learnMore} <span aria-hidden="true">→</span>
+            </a>
+          </div>
+          <div class="code-block min-w-0 overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-ink)]/70">
+            <div class="flex items-center justify-between border-b border-[var(--color-border)] px-4 py-2">
+              <span class="mono text-[11px] uppercase tracking-wider text-[var(--color-text-faint)]">{t.snippetLabel}</span>
+              <button type="button" class="copy-btn" data-copy-target={`#cx-code-${p.id}`} aria-label="Copy">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <rect x="9" y="9" width="13" height="13" rx="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+              </button>
+            </div>
+            <div id={`cx-code-${p.id}`} class="code-compact" set:html={p.html} />
+          </div>
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .cx-tab[aria-selected="true"] {
+    border-color: var(--color-border-strong);
+    background: linear-gradient(90deg, rgba(255, 193, 88, 0.08), rgba(17, 26, 49, 0.6));
+  }
+  .cx-tab[aria-selected="true"] .cx-ico {
+    color: var(--color-primary);
+    border-color: rgba(255, 193, 88, 0.45);
+    box-shadow: 0 0 18px -4px rgba(255, 193, 88, 0.5);
+  }
+  .cx-tab:not([aria-selected="true"]) .cx-ico {
+    color: var(--color-text-muted);
+  }
+  .cx-tab:hover:not([aria-selected="true"]) {
+    background: rgba(17, 26, 49, 0.5);
+  }
+  .cx.is-cycling .cx-tab[aria-selected="true"] .cx-progress span {
+    animation: cx-progress var(--cx-dwell, 6500ms) linear forwards;
+  }
+  @keyframes cx-progress {
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  .cx-diagram {
+    color: var(--color-text-faint);
+  }
+  .cx-diagram [data-c] {
+    transition:
+      opacity 500ms var(--ease-out-expo),
+      filter 500ms var(--ease-out-expo);
+  }
+  .cx-diagram [data-c].is-dim {
+    opacity: 0.3;
+  }
+  .cx-diagram [data-c].is-hot {
+    filter: drop-shadow(0 0 10px rgba(255, 193, 88, 0.35));
+  }
+
+  .box {
+    fill: rgba(17, 26, 49, 0.35);
+    stroke: var(--color-border-strong);
+    stroke-width: 1;
+  }
+  .box-parent {
+    fill: none;
+    stroke-dasharray: 4 6;
+  }
+  .box-child {
+    fill: rgba(11, 17, 34, 0.55);
+  }
+  .box-desk {
+    fill: rgba(255, 193, 88, 0.06);
+    stroke: rgba(255, 193, 88, 0.35);
+  }
+  .box-committee {
+    fill: rgba(36, 58, 104, 0.22);
+  }
+  .is-hot .box,
+  .is-hot .box-parent {
+    stroke: rgba(255, 213, 142, 0.75);
+  }
+  .tile-chair {
+    fill: rgba(255, 193, 88, 0.85);
+  }
+  .tile-senator {
+    fill: rgba(17, 26, 49, 0.9);
+    stroke: color-mix(in srgb, var(--rt) 55%, transparent);
+  }
+  .is-hot .tile-senator {
+    stroke: var(--rt);
+    fill: color-mix(in srgb, var(--rt) 16%, #0b1122);
+  }
+  .coalition {
+    fill: none;
+    stroke: rgba(94, 211, 166, 0.0);
+    stroke-dasharray: 3 4;
+    transition: stroke 500ms;
+  }
+  .is-hot .coalition {
+    stroke: rgba(94, 211, 166, 0.85);
+  }
+  .cell {
+    fill: rgba(143, 169, 236, 0.16);
+  }
+  .is-hot .cell {
+    animation: cell-append 2.8s ease-in-out infinite;
+    animation-delay: calc(var(--i) * 120ms);
+  }
+  @keyframes cell-append {
+    0%,
+    100% {
+      fill: rgba(143, 169, 236, 0.16);
+    }
+    30% {
+      fill: rgba(255, 193, 88, 0.85);
+    }
+  }
+  .wire {
+    fill: none;
+    stroke: var(--color-border-strong);
+    stroke-width: 1.2;
+    color: var(--color-border-strong);
+  }
+  .is-hot .wire {
+    stroke: rgba(255, 213, 142, 0.7);
+    color: rgba(255, 213, 142, 0.7);
+    stroke-dasharray: 4 4;
+    animation: wire-flow 1.2s linear infinite;
+  }
+  @keyframes wire-flow {
+    to {
+      stroke-dashoffset: -16;
+    }
+  }
+  .chip-r {
+    fill: rgba(17, 26, 49, 0.9);
+    stroke: var(--color-border-strong);
+  }
+  .person {
+    fill: #111a31;
+    stroke: rgba(143, 169, 236, 0.5);
+  }
+  .is-hot .person {
+    stroke: var(--color-success);
+  }
+  .t-label {
+    font-size: 11px;
+    fill: var(--color-text-muted);
+  }
+  .t-faint {
+    font-size: 9.5px;
+    fill: var(--color-text-faint);
+  }
+  .t-strong {
+    font-size: 12px;
+    font-weight: 600;
+    fill: var(--color-text);
+  }
+  .t-chip {
+    font-size: 9.5px;
+    fill: var(--color-text-muted);
+  }
+  .t-chair {
+    font-size: 11px;
+    font-weight: 600;
+    fill: #1a1204;
+  }
+  .t-member {
+    font-size: 10px;
+    fill: var(--color-text);
+  }
+
+  .copy-btn {
+    display: inline-flex;
+    height: 1.75rem;
+    width: 1.75rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    transition:
+      color 150ms,
+      border-color 150ms;
+  }
+  .copy-btn:hover {
+    color: var(--color-text);
+    border-color: var(--color-primary);
+  }
+  .copy-btn[data-copied] {
+    color: var(--color-success);
+    border-color: var(--color-success);
+  }
+  .cx-panel:not([hidden]) {
+    animation: cx-in 500ms var(--ease-out-expo);
+  }
+  @keyframes cx-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+</style>
+
+<script>
+  const DWELL = 6500;
+
+  document.querySelectorAll<HTMLElement>("[data-concepts]").forEach((root) => {
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[role=tab]")];
+    const parts = [...root.querySelectorAll<SVGElement>(".cx-diagram [data-c]")];
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let timer = 0;
+    let userChose = false;
+    let visible = false;
+
+    const select = (id: string, focus = false) => {
+      root.dataset.active = id;
+      for (const tab of tabs) {
+        const on = tab.dataset.concept === id;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+        const panel = root.querySelector<HTMLElement>(`#${tab.getAttribute("aria-controls")}`);
+        if (panel) panel.hidden = !on;
+        if (on && focus) tab.focus();
+      }
+      for (const el of parts) {
+        const tags = (el.dataset.c ?? "").split(" ");
+        const hot = tags.includes(id);
+        el.classList.toggle("is-hot", hot);
+        el.classList.toggle("is-dim", !hot);
+      }
+      // restart the progress bar animation
+      root.classList.remove("is-cycling");
+      void root.offsetWidth;
+      if (!userChose && !reduce) root.classList.add("is-cycling");
+    };
+
+    const schedule = () => {
+      clearTimeout(timer);
+      if (userChose || reduce || !visible) return;
+      timer = window.setTimeout(() => {
+        const i = tabs.findIndex((t) => t.getAttribute("aria-selected") === "true");
+        const next = tabs[(i + 1) % tabs.length];
+        if (next?.dataset.concept) select(next.dataset.concept);
+        schedule();
+      }, DWELL);
+    };
+
+    const stopCycling = () => {
+      userChose = true;
+      clearTimeout(timer);
+      root.classList.remove("is-cycling");
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => {
+        stopCycling();
+        select(tab.dataset.concept!);
+      });
+      tab.addEventListener("keydown", (e) => {
+        const keys = ["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft", "Home", "End"];
+        if (!keys.includes(e.key)) return;
+        e.preventDefault();
+        stopCycling();
+        let j = i;
+        if (e.key === "Home") j = 0;
+        else if (e.key === "End") j = tabs.length - 1;
+        else j = (i + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+        select(tabs[j].dataset.concept!, true);
+      });
+    });
+
+    // Hovering a part of the diagram previews the concept it belongs to.
+    parts.forEach((el) => {
+      el.addEventListener("pointerenter", () => {
+        const first = (el.dataset.c ?? "").split(" ")[0];
+        if (first && first !== root.dataset.active) {
+          stopCycling();
+          select(first);
+        }
+      });
+    });
+
+    root.addEventListener("pointerenter", () => clearTimeout(timer));
+    root.addEventListener("pointerleave", schedule);
+
+    new IntersectionObserver((entries) => {
+      visible = entries.some((e) => e.isIntersecting);
+      if (visible) schedule();
+      else clearTimeout(timer);
+    }, { threshold: 0.3 }).observe(root);
+
+    select(root.dataset.active || tabs[0]?.dataset.concept || "senate");
+  });
+</script>

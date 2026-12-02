@@ -1,0 +1,345 @@
+---
+/**
+ * Animated CLI playback. Each tab replays a script from
+ * src/lib/terminal-demos.ts: commands are typed, output streams in, and a
+ * full-screen picker redraws in place. The final state of the first script is
+ * rendered at build time so the panel is never empty without JS.
+ */
+import { useDict, type Locale } from "../../i18n";
+import { TERMINAL_DEMOS, TERMINAL_ORDER, type DemoLine } from "../../lib/terminal-demos";
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = useDict(locale).terminal;
+const first = TERMINAL_ORDER[0]!;
+const data = JSON.stringify(
+  Object.fromEntries(
+    TERMINAL_ORDER.map((id) => [id, { ...TERMINAL_DEMOS[id], caption: t.tabs[id].caption }]),
+  ),
+);
+
+/** Static rendering of a script's final state. */
+function finalLines(lines: DemoLine[]) {
+  const out: { t: string; text: string }[] = [];
+  let frameStart = -1;
+  for (const line of lines) {
+    if (line.t === "frame") {
+      if (frameStart >= 0) out.length = frameStart;
+      frameStart = out.length;
+      out.push(...line.lines);
+    } else {
+      frameStart = -1;
+      out.push({ t: line.t, text: line.text });
+    }
+  }
+  return out;
+}
+const staticLines = finalLines(TERMINAL_DEMOS[first].lines);
+---
+
+<div class="term glass overflow-hidden" data-terminal={data} data-first={first} data-copied-label={t.copied}>
+  <div class="flex flex-wrap items-center gap-3 border-b border-[var(--color-border)] px-4 py-3">
+    <div class="flex items-center gap-2" aria-hidden="true">
+      <span class="h-3 w-3 rounded-full bg-[#ff5f57]"></span>
+      <span class="h-3 w-3 rounded-full bg-[#febc2e]"></span>
+      <span class="h-3 w-3 rounded-full bg-[#28c840]"></span>
+    </div>
+    <div role="tablist" aria-label={t.tablist} class="term-tabs mx-auto flex max-w-full flex-wrap justify-center gap-1">
+      {
+        TERMINAL_ORDER.map((id, i) => (
+          <button
+            type="button"
+            role="tab"
+            id={`term-tab-${id}`}
+            aria-controls="term-screen"
+            aria-selected={i === 0 ? "true" : "false"}
+            tabindex={i === 0 ? 0 : -1}
+            data-demo={id}
+            class="term-tab mono rounded-lg px-2.5 py-1 text-xs transition"
+          >
+            {t.tabs[id].label}
+          </button>
+        ))
+      }
+    </div>
+    <div class="flex items-center gap-1.5">
+      <button type="button" class="term-btn" data-replay aria-label={t.replay} title={t.replay}>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+          <path d="M3 3v5h5"></path>
+        </svg>
+      </button>
+      <button type="button" class="term-btn" data-copy-cmds aria-label={t.copy} title={t.copy}>
+        <svg class="i-copy" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+          <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+        </svg>
+        <svg class="i-ok" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </button>
+      <span class="sr-only" aria-live="polite" data-copy-status></span>
+    </div>
+  </div>
+
+  <p class="term-caption border-b border-[var(--color-border)] px-5 py-2.5 text-xs text-[var(--color-text-muted)]">
+    <span class="mono mr-2 text-[var(--color-text-faint)]" data-title>{TERMINAL_DEMOS[first].title}</span>
+    <span data-caption>{t.tabs[first].caption}</span>
+  </p>
+
+  <div id="term-screen" role="tabpanel" aria-labelledby={`term-tab-${first}`} class="term-screen mono" tabindex="0">
+    {
+      staticLines.map((l) => (
+        <div class={`ln ln-${l.t}`}>
+          {l.t === "cmd" && <span class="ps">$ </span>}
+          {l.text}
+        </div>
+      ))
+    }
+  </div>
+</div>
+
+<style>
+  .term-tab {
+    color: var(--color-text-muted);
+    border: 1px solid transparent;
+  }
+  .term-tab:hover {
+    color: var(--color-text);
+  }
+  .term-tab[aria-selected="true"] {
+    color: var(--color-primary-strong);
+    border-color: rgba(255, 193, 88, 0.35);
+    background: rgba(255, 193, 88, 0.08);
+  }
+  .term-btn {
+    display: inline-flex;
+    height: 1.9rem;
+    width: 1.9rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.55rem;
+    border: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    transition:
+      color 150ms,
+      border-color 150ms;
+  }
+  .term-btn:hover {
+    color: var(--color-text);
+    border-color: var(--color-primary);
+  }
+  .term-btn .i-ok {
+    display: none;
+  }
+  .term-btn[data-copied] {
+    color: var(--color-success);
+    border-color: var(--color-success);
+  }
+  .term-btn[data-copied] .i-ok {
+    display: block;
+  }
+  .term-btn[data-copied] .i-copy {
+    display: none;
+  }
+
+  .term-screen {
+    height: 23rem;
+    overflow: auto;
+    padding: 1.1rem 1.25rem 1.4rem;
+    font-size: 12.5px;
+    line-height: 1.75;
+    background:
+      linear-gradient(180deg, rgba(6, 9, 19, 0.0), rgba(6, 9, 19, 0.5)),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.012) 0 1px, transparent 1px 3px);
+  }
+  @media (min-width: 640px) {
+    .term-screen {
+      font-size: 13px;
+    }
+  }
+  .term-screen :global(.ln) {
+    white-space: pre;
+    min-height: 1.75em;
+  }
+  .term-screen :global(.ln-cmd) {
+    color: var(--color-text);
+  }
+  .term-screen :global(.ps) {
+    color: var(--color-primary);
+    user-select: none;
+  }
+  .term-screen :global(.ln-out) {
+    color: #c9d1e6;
+  }
+  .term-screen :global(.ln-dim) {
+    color: var(--color-text-faint);
+  }
+  .term-screen :global(.ln-ok) {
+    color: var(--color-success);
+  }
+  .term-screen :global(.ln-warn) {
+    color: var(--color-primary-strong);
+  }
+  .term-screen :global(.ln-hl) {
+    color: var(--color-accent);
+  }
+  .term-screen :global(.ln-sel) {
+    color: #0b1124;
+    background: linear-gradient(90deg, var(--color-primary), rgba(255, 193, 88, 0.55) 70%, transparent);
+    border-radius: 4px;
+  }
+  .term-screen :global(.ln-new) {
+    animation: ln-in 260ms var(--ease-out-expo);
+  }
+  @keyframes ln-in {
+    from {
+      opacity: 0;
+      transform: translateX(-4px);
+    }
+  }
+</style>
+
+<script>
+  type Line =
+    | { t: "cmd" | "out" | "dim" | "ok" | "warn" | "hl"; text: string; pause?: number }
+    | { t: "frame"; lines: { t: string; text: string }[]; pause?: number };
+  type Demo = { title: string; caption: string; lines: Line[] };
+
+  document.querySelectorAll<HTMLElement>("[data-terminal]").forEach((root) => {
+    const demos: Record<string, Demo> = JSON.parse(root.dataset.terminal || "{}");
+    const screen = root.querySelector<HTMLElement>(".term-screen")!;
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>("[data-demo]")];
+    const titleEl = root.querySelector<HTMLElement>("[data-title]")!;
+    const captionEl = root.querySelector<HTMLElement>("[data-caption]")!;
+    const copyBtn = root.querySelector<HTMLButtonElement>("[data-copy-cmds]")!;
+    const status = root.querySelector<HTMLElement>("[data-copy-status]")!;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let current = root.dataset.first || tabs[0]?.dataset.demo || "";
+    let run = 0;
+    let started = false;
+
+    const wait = (ms: number, token: number) =>
+      new Promise<void>((resolve, reject) => setTimeout(() => (token === run ? resolve() : reject()), ms));
+
+    const line = (cls: string, text = "") => {
+      const div = document.createElement("div");
+      div.className = `ln ln-${cls} ln-new`;
+      if (cls === "cmd") {
+        const ps = document.createElement("span");
+        ps.className = "ps";
+        ps.textContent = "$ ";
+        div.append(ps);
+      }
+      div.append(document.createTextNode(text));
+      screen.append(div);
+      screen.scrollTop = screen.scrollHeight;
+      return div;
+    };
+
+    const caret = () => {
+      const c = document.createElement("span");
+      c.className = "caret";
+      return c;
+    };
+
+    async function play(id: string) {
+      const token = ++run;
+      const demo = demos[id];
+      if (!demo) return;
+      screen.replaceChildren();
+      titleEl.textContent = demo.title;
+      captionEl.textContent = demo.caption;
+      let frame: HTMLElement[] = [];
+      try {
+        for (const l of demo.lines) {
+          if (l.t === "cmd") {
+            const div = line("cmd");
+            const text = document.createTextNode("");
+            const c = caret();
+            div.append(text, c);
+            if (reduce) text.data = l.text;
+            else {
+              await wait(350, token);
+              for (const ch of l.text) {
+                text.data += ch;
+                screen.scrollTop = screen.scrollHeight;
+                await wait(ch === " " ? 45 : 18 + Math.random() * 30, token);
+              }
+              await wait(280, token);
+            }
+            c.remove();
+            frame = [];
+          } else if (l.t === "frame") {
+            frame.forEach((el) => el.remove());
+            frame = l.lines.map((fl) => line(fl.t, fl.text));
+            if (!reduce) await wait(l.pause ?? 700, token);
+          } else {
+            frame = [];
+            if (!reduce) await wait(l.pause ?? 140, token);
+            line(l.t, l.text);
+          }
+        }
+        if (!reduce) {
+          const idle = line("cmd");
+          idle.append(caret());
+        }
+      } catch {
+        // superseded by another run
+      }
+    }
+
+    const select = (id: string, focus = false) => {
+      current = id;
+      for (const tab of tabs) {
+        const on = tab.dataset.demo === id;
+        tab.setAttribute("aria-selected", String(on));
+        tab.tabIndex = on ? 0 : -1;
+        if (on) {
+          screen.setAttribute("aria-labelledby", tab.id);
+          if (focus) tab.focus();
+        }
+      }
+      play(id);
+    };
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => select(tab.dataset.demo!));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+        e.preventDefault();
+        const j = (i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+        select(tabs[j].dataset.demo!, true);
+      });
+    });
+
+    root.querySelector("[data-replay]")?.addEventListener("click", () => play(current));
+
+    copyBtn.addEventListener("click", async () => {
+      const cmds = (demos[current]?.lines ?? []).filter((l) => l.t === "cmd").map((l) => (l as { text: string }).text);
+      try {
+        await navigator.clipboard.writeText(cmds.join("\n"));
+        copyBtn.dataset.copied = "true";
+        status.textContent = root.dataset.copiedLabel ?? "";
+        setTimeout(() => {
+          delete copyBtn.dataset.copied;
+          status.textContent = "";
+        }, 1500);
+      } catch {
+        // clipboard unavailable
+      }
+    });
+
+    new IntersectionObserver(
+      (entries) => {
+        if (!started && entries.some((e) => e.isIntersecting)) {
+          started = true;
+          play(current);
+        }
+      },
+      { threshold: 0.35 },
+    ).observe(root);
+  });
+</script>

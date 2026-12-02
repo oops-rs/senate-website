@@ -1,0 +1,586 @@
+---
+import type { MarkdownHeading } from "astro";
+import Base from "./Base.astro";
+import Nav from "../components/astro/Nav.astro";
+import AppIcon from "../components/astro/AppIcon.astro";
+import { docHref, groupDocs, sortDocs, type DocEntry } from "../lib/docs-nav";
+import { GITHUB_URL } from "../lib/snippets";
+
+interface Props {
+  entry: DocEntry;
+  all: DocEntry[];
+  headings: MarkdownHeading[];
+}
+const { entry, all, headings } = Astro.props;
+const groups = groupDocs(all);
+const ordered = sortDocs(all);
+const index = ordered.findIndex((e) => e.id === entry.id);
+const prev = index > 0 ? ordered[index - 1] : undefined;
+const next = index < ordered.length - 1 ? ordered[index + 1] : undefined;
+const href = docHref(entry);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const section = groups.find((g) => g.id === entry.data.section);
+
+// Search index: every page with its headings, embedded once per page (small).
+const searchIndex = JSON.stringify(
+  ordered.map((e) => ({
+    t: e.data.title,
+    d: e.data.description,
+    s: groups.find((g) => g.id === e.data.section)?.label ?? "",
+    h: docHref(e),
+    k: ((e.rendered?.metadata?.headings ?? []) as MarkdownHeading[])
+      .filter((x) => x.depth === 2 || x.depth === 3)
+      .map((x) => [x.text, x.slug]),
+  })),
+);
+const sourcePath = `src/content/docs/${entry.id}.md`;
+---
+
+<Base
+  locale="en"
+  localized={false}
+  path={href}
+  title={entry.id === "index" ? "Senate Docs" : `${entry.data.title} · Senate Docs`}
+  description={entry.data.description}
+>
+  <Nav locale="en" docs />
+  <div class="docs-shell mx-auto grid w-full max-w-[1480px] lg:grid-cols-[272px_minmax(0,1fr)] xl:grid-cols-[272px_minmax(0,1fr)_220px]">
+    <!-- sidebar -->
+    <aside class="docs-sidebar border-b border-[var(--color-border)] lg:sticky lg:top-14 lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto lg:border-b-0 lg:border-r">
+      <div class="p-4 lg:p-5">
+        <a href="/docs/" class="mb-5 hidden items-center gap-3 lg:flex">
+          <AppIcon size={36} class="rounded-[9px] shadow-[0_6px_18px_-6px_rgba(255,193,88,0.5)]" />
+          <span class="flex flex-col leading-tight">
+            <span class="display text-base text-[var(--color-text)]">Senate Docs</span>
+            <span class="mono text-[11px] text-[var(--color-text-faint)]">v0.17 · English</span>
+          </span>
+        </a>
+
+        <div class="relative" data-doc-search={searchIndex}>
+          <label class="sr-only" for="doc-search">Search the docs</label>
+          <svg class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--color-text-faint)]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <input
+            id="doc-search"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Search docs…"
+            class="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] py-2 pl-9 pr-10 text-sm text-[var(--color-text)] placeholder:text-[var(--color-text-faint)] focus:border-[var(--color-primary)] focus:outline-none"
+            role="combobox"
+            aria-expanded="false"
+            aria-controls="doc-search-results"
+            aria-autocomplete="list"
+          />
+          <kbd class="mono pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded border border-[var(--color-border)] px-1.5 text-[10px] text-[var(--color-text-faint)]">/</kbd>
+          <ul id="doc-search-results" role="listbox" class="search-results" hidden></ul>
+        </div>
+
+        <details class="docs-nav-toggle mt-4 lg:hidden">
+          <summary class="flex cursor-pointer items-center justify-between rounded-lg border border-[var(--color-border)] px-3 py-2 text-sm text-[var(--color-text)]">
+            <span><span class="text-[var(--color-text-faint)]">{section?.label} /</span> {entry.data.nav ?? entry.data.title}</span>
+            <span aria-hidden="true">▾</span>
+          </summary>
+          <div class="pt-3" data-nav-mobile></div>
+        </details>
+
+        <nav aria-label="Documentation" class="docs-nav mt-5 hidden lg:block" data-nav>
+          {
+            groups.map((g) => (
+              <div class="mb-6">
+                <h2 class="eyebrow mb-2 !text-[10.5px] !text-[var(--color-text-faint)]">{g.label}</h2>
+                <ul class="grid gap-0.5 border-l border-[var(--color-border)]">
+                  {g.entries.map((e) => {
+                    const current = e.id === entry.id;
+                    return (
+                      <li>
+                        <a
+                          href={docHref(e)}
+                          aria-current={current ? "page" : undefined}
+                          class:list={[
+                            "-ml-px flex items-center justify-between gap-2 border-l py-1.5 pl-3.5 pr-2 text-sm transition",
+                            current
+                              ? "border-[var(--color-primary)] font-medium text-[var(--color-text)]"
+                              : "border-transparent text-[var(--color-text-muted)] hover:border-[var(--color-border-strong)] hover:text-[var(--color-text)]",
+                          ]}
+                        >
+                          {e.data.nav ?? e.data.title}
+                          {e.data.badge && <span class="mono rounded border border-[var(--color-primary)]/40 px-1 text-[9.5px] uppercase text-[var(--color-primary)]">{e.data.badge}</span>}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))
+          }
+        </nav>
+      </div>
+    </aside>
+
+    <!-- article -->
+    <main class="min-w-0 px-5 pb-24 pt-10 sm:px-8 lg:px-12 xl:px-14">
+      <article class="mx-auto max-w-[760px]">
+        <p class="eyebrow mb-3">{section?.label}</p>
+        <h1 class="display text-3xl text-[var(--color-text)] sm:text-[2.6rem] sm:leading-[1.1]">
+          {entry.data.title}
+          {entry.data.badge && <span class="mono ml-2 align-middle rounded-md border border-[var(--color-primary)]/40 px-1.5 py-0.5 text-xs font-normal uppercase tracking-normal text-[var(--color-primary)]">{entry.data.badge}</span>}
+        </h1>
+        <p class="mt-4 text-lg leading-relaxed text-[var(--color-text-muted)]">{entry.data.description}</p>
+        <div class="doc-prose mt-10" data-doc-body>
+          <slot />
+        </div>
+
+        <nav aria-label="Pager" class="mt-16 grid gap-4 border-t border-[var(--color-border)] pt-8 sm:grid-cols-2">
+          {
+            prev ? (
+              <a href={docHref(prev)} class="spotlight panel group flex flex-col gap-1 p-4">
+                <span class="mono text-[11px] text-[var(--color-text-faint)]">← Previous</span>
+                <span class="text-sm font-medium text-[var(--color-text)] group-hover:text-[var(--color-primary)]">{prev.data.title}</span>
+              </a>
+            ) : (
+              <span />
+            )
+          }
+          {
+            next && (
+              <a href={docHref(next)} class="spotlight panel group flex flex-col items-end gap-1 p-4 text-right">
+                <span class="mono text-[11px] text-[var(--color-text-faint)]">Next →</span>
+                <span class="text-sm font-medium text-[var(--color-text)] group-hover:text-[var(--color-primary)]">{next.data.title}</span>
+              </a>
+            )
+          }
+        </nav>
+        <p class="mt-8 text-xs text-[var(--color-text-faint)]">
+          Senate is MIT licensed · <a class="underline decoration-dotted hover:text-[var(--color-text)]" href={GITHUB_URL} target="_blank" rel="noreferrer">oops-rs/senate</a>
+          · this page: <code class="mono">{sourcePath}</code>
+        </p>
+      </article>
+    </main>
+
+    <!-- on this page -->
+    <aside class="hidden xl:block">
+      <div class="sticky top-14 max-h-[calc(100dvh-3.5rem)] overflow-y-auto py-10 pr-6">
+        {
+          toc.length > 0 && (
+            <nav aria-label="On this page" data-toc>
+              <h2 class="eyebrow mb-3 !text-[10.5px] !text-[var(--color-text-faint)]">On this page</h2>
+              <ul class="grid gap-1.5 text-[13px]">
+                {toc.map((h) => (
+                  <li class:list={[h.depth === 3 && "pl-3"]}>
+                    <a href={`#${h.slug}`} data-toc-link={h.slug} class="block text-[var(--color-text-faint)] transition hover:text-[var(--color-text)]">
+                      {h.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )
+        }
+      </div>
+    </aside>
+  </div>
+</Base>
+
+<style is:global>
+  .doc-prose {
+    color: #c7cee0;
+    font-size: 15.5px;
+    line-height: 1.75;
+  }
+  .doc-prose > * + * {
+    margin-top: 1.1em;
+  }
+  .doc-prose h2 {
+    margin-top: 2.6em;
+    padding-top: 0.2em;
+    font-size: 1.55rem;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    color: var(--color-text);
+    scroll-margin-top: 5rem;
+  }
+  .doc-prose h3 {
+    margin-top: 2em;
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--color-text);
+    scroll-margin-top: 5rem;
+  }
+  .doc-prose h2 + *,
+  .doc-prose h3 + * {
+    margin-top: 0.7em;
+  }
+  .doc-prose :is(h2, h3) .anchor {
+    margin-left: 0.4em;
+    color: var(--color-text-faint);
+    opacity: 0;
+    text-decoration: none;
+    transition: opacity 150ms;
+  }
+  .doc-prose :is(h2, h3):hover .anchor {
+    opacity: 1;
+  }
+  .doc-prose a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-decoration-color: rgba(143, 169, 236, 0.35);
+    text-underline-offset: 3px;
+  }
+  .doc-prose a:hover {
+    color: var(--color-text);
+    text-decoration-color: var(--color-primary);
+  }
+  .doc-prose strong {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+  .doc-prose ul,
+  .doc-prose ol {
+    padding-left: 1.3em;
+  }
+  .doc-prose ul {
+    list-style: none;
+  }
+  .doc-prose ul > li {
+    position: relative;
+  }
+  .doc-prose ul > li::before {
+    content: "";
+    position: absolute;
+    left: -1em;
+    top: 0.72em;
+    width: 5px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    opacity: 0.8;
+  }
+  .doc-prose ol {
+    list-style: decimal;
+  }
+  .doc-prose ol > li::marker {
+    color: var(--color-primary);
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+  .doc-prose li + li {
+    margin-top: 0.4em;
+  }
+  .doc-prose :not(pre) > code {
+    font-family: var(--font-mono);
+    font-size: 0.86em;
+    padding: 0.12em 0.4em;
+    border-radius: 6px;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface-raised);
+    color: #e9dcc0;
+    font-variant-ligatures: none;
+    overflow-wrap: anywhere;
+  }
+  .doc-prose pre {
+    position: relative;
+    margin-top: 1.3em;
+    padding: 1rem 1.15rem;
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    background: linear-gradient(180deg, #0c1326, #080d1b) !important;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-x: auto;
+    font-variant-ligatures: none;
+  }
+  .doc-prose pre code {
+    font-family: inherit;
+  }
+  .doc-prose .code-wrap {
+    position: relative;
+  }
+  .doc-prose .code-copy {
+    position: absolute;
+    top: 0.55rem;
+    right: 0.55rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.25rem 0.5rem;
+    border-radius: 7px;
+    border: 1px solid var(--color-border);
+    background: rgba(17, 26, 49, 0.9);
+    color: var(--color-text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    opacity: 0;
+    transition:
+      opacity 150ms,
+      color 150ms,
+      border-color 150ms;
+  }
+  .doc-prose .code-wrap:hover .code-copy,
+  .doc-prose .code-copy:focus-visible {
+    opacity: 1;
+  }
+  .doc-prose .code-copy:hover {
+    color: var(--color-text);
+    border-color: var(--color-primary);
+  }
+  .doc-prose .code-copy[data-copied] {
+    opacity: 1;
+    color: var(--color-success);
+    border-color: var(--color-success);
+  }
+  .doc-prose blockquote {
+    border: 1px solid rgba(255, 193, 88, 0.25);
+    border-left: 3px solid var(--color-primary);
+    background: rgba(255, 193, 88, 0.05);
+    border-radius: 10px;
+    padding: 0.8rem 1.1rem;
+    color: #d6dbea;
+  }
+  .doc-prose blockquote > * + * {
+    margin-top: 0.6em;
+  }
+  .doc-prose table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  .doc-prose th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--color-text);
+    border-bottom: 1px solid var(--color-border-strong);
+    padding: 0.5rem 0.9rem 0.5rem 0;
+    white-space: nowrap;
+  }
+  .doc-prose td code {
+    white-space: nowrap;
+    overflow-wrap: normal;
+  }
+  .doc-prose td {
+    vertical-align: top;
+    border-bottom: 1px solid var(--color-border);
+    padding: 0.55rem 0.9rem 0.55rem 0;
+  }
+  .doc-prose hr {
+    border: 0;
+    height: 1px;
+    background: var(--color-border);
+    margin: 2.5em 0;
+  }
+  .doc-prose img {
+    border-radius: 12px;
+  }
+
+  .search-results {
+    position: absolute;
+    z-index: 40;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px);
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 0.35rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-border-strong);
+    background: #0b1122f2;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 20px 50px -20px #000;
+  }
+  @media (min-width: 1024px) {
+    .search-results {
+      right: -14rem;
+    }
+  }
+  .search-results li a {
+    display: block;
+    padding: 0.5rem 0.65rem;
+    border-radius: 8px;
+    text-decoration: none;
+  }
+  .search-results li[aria-selected="true"] a,
+  .search-results li a:hover {
+    background: rgba(255, 193, 88, 0.08);
+  }
+  .search-results .r-title {
+    display: block;
+    font-size: 13.5px;
+    color: var(--color-text);
+  }
+  .search-results .r-sub {
+    display: block;
+    font-size: 12px;
+    color: var(--color-text-faint);
+  }
+  .search-results mark {
+    background: none;
+    color: var(--color-primary);
+  }
+  [data-toc-link].is-active {
+    color: var(--color-primary);
+  }
+</style>
+
+<script>
+  // ── code copy buttons ──────────────────────────────────────────────────
+  document.querySelectorAll<HTMLPreElement>("[data-doc-body] pre").forEach((pre) => {
+    const wrap = document.createElement("div");
+    wrap.className = "code-wrap";
+    pre.replaceWith(wrap);
+    wrap.append(pre);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "code-copy";
+    btn.textContent = "Copy";
+    btn.setAttribute("aria-label", "Copy code");
+    btn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText((pre.querySelector("code")?.innerText ?? pre.innerText).trimEnd());
+        btn.dataset.copied = "true";
+        btn.textContent = "Copied";
+        setTimeout(() => {
+          delete btn.dataset.copied;
+          btn.textContent = "Copy";
+        }, 1500);
+      } catch {
+        // clipboard unavailable
+      }
+    });
+    wrap.append(btn);
+  });
+
+  // ── heading anchors ────────────────────────────────────────────────────
+  document.querySelectorAll<HTMLElement>("[data-doc-body] :is(h2, h3)[id]").forEach((h) => {
+    const a = document.createElement("a");
+    a.href = `#${h.id}`;
+    a.className = "anchor";
+    a.setAttribute("aria-label", "Link to this section");
+    a.textContent = "#";
+    h.append(a);
+  });
+
+  // ── mobile nav: reuse the desktop list ────────────────────────────────
+  const nav = document.querySelector("[data-nav]");
+  const mobile = document.querySelector("[data-nav-mobile]");
+  if (nav && mobile) mobile.append(...[...nav.children].map((n) => n.cloneNode(true)));
+
+  // ── on-this-page scrollspy ────────────────────────────────────────────
+  const links = new Map<string, HTMLElement>();
+  document.querySelectorAll<HTMLElement>("[data-toc-link]").forEach((a) => links.set(a.dataset.tocLink!, a));
+  if (links.size) {
+    const heads = [...document.querySelectorAll<HTMLElement>("[data-doc-body] :is(h2, h3)[id]")].filter((h) => links.has(h.id));
+    const onScroll = () => {
+      let current = heads[0]?.id;
+      for (const h of heads) if (h.getBoundingClientRect().top < 120) current = h.id;
+      links.forEach((a, id) => a.classList.toggle("is-active", id === current));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+  }
+
+  // ── search ─────────────────────────────────────────────────────────────
+  type Doc = { t: string; d: string; s: string; h: string; k: [string, string][] };
+  const box = document.querySelector<HTMLElement>("[data-doc-search]");
+  const input = document.querySelector<HTMLInputElement>("#doc-search");
+  const results = document.querySelector<HTMLUListElement>("#doc-search-results");
+  if (box && input && results) {
+    const docs: Doc[] = JSON.parse(box.dataset.docSearch || "[]");
+    let selected = 0;
+
+    const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+    const mark = (text: string, terms: string[]) => {
+      let out = esc(text);
+      for (const term of terms) {
+        if (!term) continue;
+        out = out.replace(new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")})`, "ig"), "<mark>$1</mark>");
+      }
+      return out;
+    };
+
+    const search = (q: string) => {
+      const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (!terms.length) return [];
+      const hits: { score: number; title: string; sub: string; href: string }[] = [];
+      for (const doc of docs) {
+        const hay = `${doc.t} ${doc.d} ${doc.s}`.toLowerCase();
+        if (terms.every((t) => hay.includes(t))) {
+          hits.push({ score: terms.every((t) => doc.t.toLowerCase().includes(t)) ? 3 : 2, title: doc.t, sub: doc.d, href: doc.h });
+        }
+        for (const [text, slug] of doc.k) {
+          const h = `${text} ${doc.t}`.toLowerCase();
+          if (terms.every((t) => h.includes(t))) hits.push({ score: 1, title: text, sub: `${doc.s} › ${doc.t}`, href: `${doc.h}#${slug}` });
+        }
+      }
+      return hits.sort((a, b) => b.score - a.score).slice(0, 12).map((h) => ({ ...h, terms }));
+    };
+
+    const render = () => {
+      const hits = search(input.value);
+      results.replaceChildren();
+      if (!input.value.trim()) {
+        results.hidden = true;
+        input.setAttribute("aria-expanded", "false");
+        return;
+      }
+      if (!hits.length) {
+        const li = document.createElement("li");
+        li.className = "px-3 py-2 text-sm text-[var(--color-text-faint)]";
+        li.textContent = "No matches";
+        results.append(li);
+      }
+      selected = Math.min(selected, Math.max(0, hits.length - 1));
+      hits.forEach((hit, i) => {
+        const li = document.createElement("li");
+        li.setAttribute("role", "option");
+        li.id = `doc-hit-${i}`;
+        li.setAttribute("aria-selected", String(i === selected));
+        li.innerHTML = `<a href="${hit.href}"><span class="r-title">${mark(hit.title, hit.terms)}</span><span class="r-sub">${esc(hit.sub)}</span></a>`;
+        results.append(li);
+      });
+      if (hits.length) input.setAttribute("aria-activedescendant", `doc-hit-${selected}`);
+      results.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+    };
+
+    input.addEventListener("input", () => {
+      selected = 0;
+      render();
+    });
+    input.addEventListener("keydown", (e) => {
+      const n = results.querySelectorAll("[role=option]").length;
+      if (e.key === "ArrowDown" && n) {
+        e.preventDefault();
+        selected = (selected + 1) % n;
+        render();
+      } else if (e.key === "ArrowUp" && n) {
+        e.preventDefault();
+        selected = (selected + n - 1) % n;
+        render();
+      } else if (e.key === "Enter") {
+        const a = results.querySelector<HTMLAnchorElement>(`#doc-hit-${selected} a`);
+        if (a) location.href = a.href;
+      } else if (e.key === "Escape") {
+        input.value = "";
+        render();
+        input.blur();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!box.contains(e.target as Node)) results.hidden = true;
+    });
+    input.addEventListener("focus", render);
+    document.addEventListener("keydown", (e) => {
+      const tag = (document.activeElement?.tagName ?? "").toLowerCase();
+      if ((e.key === "/" || (e.key === "k" && (e.metaKey || e.ctrlKey))) && tag !== "input" && tag !== "textarea") {
+        e.preventDefault();
+        input.focus();
+      }
+    });
+  }
+</script>

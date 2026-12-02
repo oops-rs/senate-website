@@ -11,16 +11,16 @@ const arch = t.value.arch;
 
 <section id="features" class="border-y border-[var(--color-border)] bg-[var(--color-surface)]/40 py-24">
   <div class="container-x">
-    <div class="mb-12 max-w-2xl">
+    <div class="mb-12 max-w-2xl" data-reveal>
       <p class="eyebrow mb-3">{t.value.eyebrow}</p>
       <h2 class="display text-3xl text-[var(--color-text)] sm:text-4xl">{t.value.title}</h2>
       <p class="mt-4 text-[var(--color-text-muted)]">{t.value.sub}</p>
     </div>
 
-    <div class="grid gap-px overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-border)] sm:grid-cols-2 lg:grid-cols-4">
+    <div data-reveal class="grid gap-px overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-border)] sm:grid-cols-2 lg:grid-cols-4">
       {
         t.value.tiles.map((tile) => (
-          <article class="group flex flex-col gap-3 bg-[var(--color-ink)] p-6 transition hover:bg-[var(--color-surface)]">
+          <article class="spotlight group flex flex-col gap-3 bg-[var(--color-ink)] p-6 transition hover:bg-[var(--color-surface)]">
             <span class="mono w-fit rounded border border-[var(--color-border)] px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-[var(--color-primary)]">
               {tile.tag}
             </span>
@@ -32,10 +32,10 @@ const arch = t.value.arch;
     </div>
 
     <!-- Architecture: one senated binary, two roles -->
-    <div class="mt-16">
+    <div class="mt-16" data-reveal>
       <h3 class="eyebrow mb-6 text-center !text-[var(--color-text-muted)]">{arch.title}</h3>
       <div class="grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]">
-        <div class="panel p-6">
+        <div class="spotlight panel p-6">
           <div class="mb-4 flex items-baseline justify-between gap-3">
             <span class="text-sm font-semibold text-[var(--color-text)]">{arch.workstation}</span>
             <code class="mono text-xs text-[var(--color-primary)]">senated --machine</code>
@@ -59,7 +59,7 @@ const arch = t.value.arch;
           <span class="h-px w-10 bg-[var(--color-border-strong)] lg:h-10 lg:w-px"></span>
         </div>
 
-        <div class="panel p-6">
+        <div class="spotlight panel p-6">
           <div class="mb-4 flex items-baseline justify-between gap-3">
             <span class="text-sm font-semibold text-[var(--color-text)]">{arch.server}</span>
             <code class="mono text-xs text-[var(--color-primary)]">senated --config</code>

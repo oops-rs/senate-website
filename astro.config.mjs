@@ -1,5 +1,4 @@
 import { defineConfig } from "astro/config";
-import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 
 // Pure static export. No SSR adapter on purpose: an adapter would emit
@@ -9,7 +8,9 @@ export default defineConfig({
   site: "https://senate.elata.ai",
   output: "static",
   trailingSlash: "ignore",
-  integrations: [react()],
+  markdown: {
+    shikiConfig: { theme: "github-dark-default", wrap: false },
+  },
   vite: {
     plugins: [tailwindcss()],
   },

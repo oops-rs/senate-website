@@ -10,7 +10,7 @@ const t = useDict(locale);
 
 <section id="governance" class="container-x py-24">
   <div class="grid gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-    <div>
+    <div data-reveal>
       <p class="eyebrow mb-3">{t.governance.eyebrow}</p>
       <h2 class="display text-3xl text-[var(--color-text)] sm:text-4xl">{t.governance.title}</h2>
       <p class="mt-4 text-[var(--color-text-muted)]">{t.governance.sub}</p>
@@ -55,7 +55,7 @@ const t = useDict(locale);
     <div class="grid gap-4 sm:grid-cols-2">
       {
         t.governance.points.map((p, i) => (
-          <article class="panel-raised flex flex-col gap-3 p-6">
+          <article class="spotlight panel-raised flex flex-col gap-3 p-6" data-reveal style={`--reveal-delay:${i * 80}ms`}>
             <span class="mono text-xs text-[var(--color-primary)]">§ {i + 1}</span>
             <h3 class="text-base font-semibold text-[var(--color-text)]">{p.title}</h3>
             <p class="text-sm leading-relaxed text-[var(--color-text-muted)]">{p.body}</p>
